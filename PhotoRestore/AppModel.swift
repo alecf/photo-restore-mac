@@ -229,9 +229,13 @@ final class AppModel: ObservableObject {
         Task { await coordinator.reRestore(id: item.id); await coordinator.start() }
     }
 
+    /// Removes a photo from the list; the one being restored can't be removed. Selection moves to
+    /// the photo that took the removed one's place.
     func remove(_ item: UIItem) {
-        items.removeAll { $0.id == item.id }
-        if selectedID == item.id { selectedID = items.first?.id }
+        guard let i = items.firstIndex(where: { $0.id == item.id }),
+              items[i].status != .processing else { return }
+        items.remove(at: i)
+        if selectedID == item.id { selectedID = items.indices.contains(i) ? items[i].id : items.last?.id }
         Task { await coordinator?.remove(id: item.id) }
     }
 

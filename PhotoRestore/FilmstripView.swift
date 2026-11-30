@@ -27,11 +27,12 @@ private struct FilmstripCell: View {
 
     private var selected: Bool { item.id == model.selectedID }
     private var isDone: Bool { if case .done = item.status { return true }; return false }
+    private var isProcessing: Bool { item.status == .processing }
 
     var body: some View {
         VStack(spacing: 4) {
             thumb
-                .overlay(alignment: .topLeading) { if hovering { removeButton } }
+                .overlay(alignment: .topLeading) { if hovering && !isProcessing { removeButton } }
                 .overlay(alignment: .bottomLeading) { if isDone || model.canReRestore(item) { redoButton } }
                 .overlay(alignment: .bottomTrailing) { statusBadge }
             Text(item.input.lastPathComponent)

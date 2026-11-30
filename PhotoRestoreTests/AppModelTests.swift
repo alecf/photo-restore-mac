@@ -142,6 +142,31 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(model.items.map(\.id), [b, a])
     }
 
+    // MARK: - remove
+
+    func testRemoveSelectsTheNeighbor() {
+        let model = AppModel()
+        let a = UUID(), b = UUID(), c = UUID()
+        model.items = [makeItem(id: a), makeItem(id: b), makeItem(id: c)]
+
+        model.selectedID = b
+        model.remove(model.items[1])
+        XCTAssertEqual(model.selectedID, c)
+
+        model.remove(model.items[1])
+        XCTAssertEqual(model.selectedID, a, "removing the last photo selects the one before it")
+    }
+
+    func testRemoveIgnoresThePhotoBeingRestored() {
+        let model = AppModel()
+        let item = makeItem(status: .processing)
+        model.items = [item]
+
+        model.remove(item)
+
+        XCTAssertEqual(model.items.map(\.id), [item.id])
+    }
+
     // MARK: - expand
 
     func testExpandFindsImagesSortedAndIgnoresNonImages() throws {
