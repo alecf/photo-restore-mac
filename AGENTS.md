@@ -74,3 +74,15 @@ pre- or post-processing, or which output it reads, leave the files alone. No new
   `FaceRestorerIntegrationTests` shows how to check raw output.
 - Changing a model's inputs, outputs or architecture is a rebuild (see above).
 
+
+## Agent skills (`skills-lock.json`)
+
+Project skills (currently all of [jakubkrehel/skills](https://github.com/jakubkrehel/skills)) are
+pinned in `skills-lock.json` and installed into `.agents/skills/`, with links in `.claude/skills/`.
+Both directories are gitignored. A Claude Code `SessionStart` hook (`.claude/settings.json`) runs
+`scripts/install-skills.sh`, which restores them whenever the lockfile changes. Other agents can run
+the script by hand (it needs Node.js for `npx`).
+
+To add or update skills, use the skills CLI and commit the updated `skills-lock.json`:
+- `npx skills add <owner/repo> --skill <name> --agent claude-code -y`
+- `npx skills update -p -y`
