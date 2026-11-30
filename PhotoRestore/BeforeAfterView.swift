@@ -33,9 +33,10 @@ struct BeforeAfterView: View {
                         fit(before).opacity(0.6)
                         statusOverlay
                     } else {
-                        ProgressView()
+                        statusOverlay
                     }
                 }
+                .frame(width: geo.size.width, height: geo.size.height)
                 .contentShape(Rectangle())
                 .gesture(
                     DragGesture(minimumDistance: 0).onChanged { v in
