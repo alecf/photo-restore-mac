@@ -39,6 +39,12 @@ struct MainView: View {
                 }
             }
             ToolbarItemGroup(placement: .primaryAction) {
+                Button { model.choosePhotos() } label: {
+                    Label("Add Photos", systemImage: "plus")
+                }
+                .keyboardShortcut("o")
+                .help("Add photos or folders")
+
                 Button { model.isRunning ? model.pause() : model.start() } label: {
                     Label(model.isRunning ? "Pause" : "Start",
                           systemImage: model.isRunning ? "pause.fill" : "play.fill")

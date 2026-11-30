@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import RestoreEngine
+import UniformTypeIdentifiers
 
 /// Display state for one queued image, mirrored from the engine's `BatchItem` for SwiftUI.
 struct UIItem: Identifiable {
@@ -248,6 +249,15 @@ final class AppModel: ObservableObject {
         items.insert(moved, at: insertAt)
         let order = items.map(\.id)
         Task { await coordinator?.reorder(order) }
+    }
+
+    func choosePhotos() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = true
+        panel.allowedContentTypes = [.image, .folder]
+        if panel.runModal() == .OK { add(urls: panel.urls) }
     }
 
     func chooseOutputDirectory() {

@@ -86,7 +86,9 @@ struct EmptyDropView: View {
             Text("Drag a photo or folder here").font(.title2.weight(.medium))
             Text("Old scans, faded prints, low-res photos — dropped in, restored out.")
                 .font(.callout).foregroundStyle(.secondary)
-            Button("Choose Photos…") { pick() }.controlSize(.large)
+            Button("Choose Photos…") { model.choosePhotos() }
+                .controlSize(.large)
+                .keyboardShortcut("o")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(
@@ -95,15 +97,6 @@ struct EmptyDropView: View {
                               style: StrokeStyle(lineWidth: 2, dash: [8, 6]))
                 .padding(24)
         )
-    }
-
-    private func pick() {
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = true
-        panel.canChooseDirectories = true
-        panel.allowsMultipleSelection = true
-        panel.allowedContentTypes = [.image, .folder]
-        if panel.runModal() == .OK { model.add(urls: panel.urls) }
     }
 }
 
