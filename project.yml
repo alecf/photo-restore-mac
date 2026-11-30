@@ -37,6 +37,11 @@ targets:
         SUPublicEDKey: y/YDrXDVB4arxJCD1YLIpLQqOclDs8vLkHlYVkOzTlA=
         SUEnableAutomaticChecks: true
         SUScheduledCheckInterval: 86400
+        # The private type a filmstrip photo is dragged as when reordering (FilmstripView.swift).
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.alecf.PhotoRestore.filmstrip-photo
+            UTTypeDescription: Photo Restore filmstrip photo
+            UTTypeConformsTo: [public.data]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.alecf.PhotoRestore

@@ -1,5 +1,6 @@
 import SwiftUI
 import RestoreEngine
+import UniformTypeIdentifiers
 
 /// Horizontal tray of every queued image with a status badge — peruse a 100+ batch while the
 /// viewer shows one before/after at a time. Click to select (then ← → to step through and
@@ -21,6 +22,10 @@ struct FilmstripView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 12)
             }
+            .dropDestination(for: URL.self) { urls, _ in
+                model.add(urls: urls)
+                return !urls.isEmpty
+            }
             .onChange(of: model.selectedID) { _, id in
                 if let id { withAnimation { proxy.scrollTo(id) } }
             }
@@ -37,6 +42,20 @@ struct FilmstripView: View {
         }
         .onDeleteCommand { if let item = model.selectedItem { model.remove(item) } }
     }
+}
+
+/// A filmstrip photo being dragged to a new position. Its own type rather than a string: a
+/// cell that accepted strings also swallowed photos dragged in from Finder, so they were never
+/// added.
+private struct FilmstripPhotoDrag: Codable, Transferable {
+    let id: UUID
+    static var transferRepresentation: some TransferRepresentation {
+        CodableRepresentation(contentType: .filmstripPhoto)
+    }
+}
+
+private extension UTType {
+    static let filmstripPhoto = UTType(exportedAs: "com.alecf.PhotoRestore.filmstrip-photo")
 }
 
 private struct FilmstripCell: View {
@@ -63,9 +82,10 @@ private struct FilmstripCell: View {
         }
         .onHover { hovering = $0 }
         .onTapGesture { model.selectedID = item.id; onSelect() }
-        .draggable(item.id.uuidString) { dragPreview }
-        .dropDestination(for: String.self) { ids, _ in
-            if let s = ids.first, let uid = UUID(uuidString: s) { model.move(id: uid, before: item.id) }
+        .draggable(FilmstripPhotoDrag(id: item.id)) { dragPreview }
+        .dropDestination(for: FilmstripPhotoDrag.self) { drags, _ in
+            guard let drag = drags.first else { return false }
+            model.move(id: drag.id, before: item.id)
             return true
         }
         .contextMenu { actions }
