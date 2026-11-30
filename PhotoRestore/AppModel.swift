@@ -146,21 +146,35 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// The first queued photo picks the default output folder; `pendingFirst` stands in for it
-    /// while the list is still empty.
-    private func currentPolicy(pendingFirst: URL? = nil) -> OutputPolicy {
-        OutputPolicy(outputDirectory: outputDirectory ?? defaultOutputDirectory(firstInput: items.first?.input ?? pendingFirst),
-                     format: outputFormat, jpegQuality: jpegQuality, overwrite: overwrite)
+    /// Output settings for the queued photos plus any `pending` ones being added. Photos keep
+    /// their folder layout under the output folder, relative to the deepest folder holding all
+    /// of them, so two photos with the same name in different subfolders get separate outputs.
+    /// By default the output folder is "Restored" inside that common folder.
+    func currentPolicy(pending: [URL] = []) -> OutputPolicy {
+        let root = Self.commonFolder(of: items.map(\.input) + pending)
+        return OutputPolicy(outputDirectory: outputDirectory ?? defaultOutputDirectory(in: root),
+                            format: outputFormat, jpegQuality: jpegQuality, overwrite: overwrite,
+                            sourceRoot: root)
     }
 
     /// Where the next restored photo will be saved: the chosen folder, or the default.
     var effectiveOutputDirectory: URL { currentPolicy().outputDirectory }
 
-    private func defaultOutputDirectory(firstInput: URL?) -> URL {
-        let base = firstInput?.deletingLastPathComponent()
+    private func defaultOutputDirectory(in root: URL?) -> URL {
+        let base = root
             ?? FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask).first
             ?? FileManager.default.homeDirectoryForCurrentUser
         return base.appendingPathComponent(Self.defaultOutputFolderName, isDirectory: true)
+    }
+
+    /// The deepest folder that contains every one of `files`, or nil for none.
+    static func commonFolder(of files: [URL]) -> URL? {
+        let folders = files.map { $0.deletingLastPathComponent().standardizedFileURL.pathComponents }
+        guard var common = folders.first else { return nil }
+        for folder in folders.dropFirst() {
+            common = zip(common, folder).prefix { $0 == $1 }.map(\.0)
+        }
+        return URL(fileURLWithPath: NSString.path(withComponents: common), isDirectory: true)
     }
 
     static let defaultOutputFolderName = "Restored"
@@ -196,9 +210,8 @@ final class AppModel: ObservableObject {
     func add(urls: [URL]) {
         let images = expand(urls)
         guard !images.isEmpty, let coordinator else { return }
-        // Check for earlier outputs in the folder these photos will be written to, which an
-        // empty list doesn't know yet.
-        let config = currentConfig(), policy = currentPolicy(pendingFirst: images.first)
+        // Check for earlier outputs where these photos will be written, which depends on them.
+        let config = currentConfig(), policy = currentPolicy(pending: images)
         Task {
             await coordinator.updateSettings(config: config, policy: policy)
             let added = await coordinator.enqueue(images)

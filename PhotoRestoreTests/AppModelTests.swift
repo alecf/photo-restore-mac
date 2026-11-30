@@ -120,6 +120,29 @@ final class AppModelTests: XCTestCase {
         XCTAssertFalse(model.canReRestore(makeItem(status: .skipped("would overwrite the original"))))
     }
 
+    // MARK: - output layout
+
+    func testPhotosFromOneFolderGoToItsRestoredFolder() {
+        let model = AppModel()
+        let a = URL(fileURLWithPath: "/scans/a.jpg")
+        model.items = [makeItem(input: a)]
+
+        XCTAssertEqual(model.currentPolicy().outputURL(for: a).path, "/scans/Restored/a.jpg")
+    }
+
+    /// Scanners restart their numbering, so the same name in two subfolders is common.
+    func testSameNamedPhotosInSubfoldersGetSeparateOutputs() {
+        let model = AppModel()
+        let a = URL(fileURLWithPath: "/scans/1950s/scan001.png")
+        let b = URL(fileURLWithPath: "/scans/1960s/scan001.png")
+        model.items = [makeItem(input: a), makeItem(input: b)]
+
+        let policy = model.currentPolicy()
+        XCTAssertEqual(policy.outputDirectory.path, "/scans/Restored")
+        XCTAssertEqual(policy.outputURL(for: a).path, "/scans/Restored/1950s/scan001.png")
+        XCTAssertEqual(policy.outputURL(for: b).path, "/scans/Restored/1960s/scan001.png")
+    }
+
     // MARK: - move
 
     func testMoveReordersItems() {
