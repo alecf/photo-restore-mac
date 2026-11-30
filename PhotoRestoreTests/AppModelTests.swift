@@ -256,17 +256,19 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(model.selectedID, id)
     }
 
-    func testApplyItemFinishedSetsDoneAndConfig() {
+    func testApplyItemFinishedSetsDoneConfigAndOutput() {
         let model = AppModel()
         let id = UUID()
-        let url = URL(fileURLWithPath: "/tmp/a.png")
-        model.items = [makeItem(id: id, input: url, status: .processing)]
+        let input = URL(fileURLWithPath: "/tmp/a.png")
+        let output = URL(fileURLWithPath: "/tmp/Restored/a.png")
+        model.items = [makeItem(id: id, input: input, status: .processing)]
         let config = RestoreConfig(faceBlend: 0.5)
 
-        model.apply(.itemFinished(id: id, output: url, config: config))
+        model.apply(.itemFinished(id: id, output: output, config: config))
 
         XCTAssertEqual(model.items[0].status, .done)
         XCTAssertEqual(model.items[0].appliedConfig, config)
+        XCTAssertEqual(model.items[0].output, output)
     }
 
     func testApplyItemFailedAndSkipped() {

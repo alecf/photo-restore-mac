@@ -3,7 +3,8 @@ import RestoreEngine
 
 /// Horizontal tray of every queued image with a status badge — peruse a 100+ batch while the
 /// viewer shows one before/after at a time. Click to select, drag to reorder, hover to remove,
-/// and re-restore a done photo with the current settings.
+/// re-restore a done photo with the current settings, and right-click for the same actions
+/// plus Show in Finder.
 struct FilmstripView: View {
     @ObservedObject var model: AppModel
 
@@ -47,7 +48,23 @@ private struct FilmstripCell: View {
             if let s = ids.first, let uid = UUID(uuidString: s) { model.move(id: uid, before: item.id) }
             return true
         }
+        .contextMenu { actions }
         .accessibilityLabel("\(item.input.lastPathComponent), \(item.status.label)")
+    }
+
+    @ViewBuilder private var actions: some View {
+        if let output = item.output {
+            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([output]) }
+        }
+        Button("Show Original in Finder") { NSWorkspace.shared.activateFileViewerSelecting([item.input]) }
+        if model.canReRestore(item) {
+            Divider()
+            Button("Restore Again") { model.reRestore(item) }
+        }
+        if !isProcessing {
+            Divider()
+            Button("Remove from List") { model.remove(item) }
+        }
     }
 
     private var thumb: some View {

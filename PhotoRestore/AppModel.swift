@@ -9,6 +9,7 @@ struct UIItem: Identifiable {
     var status: BatchItemStatus
     var afterPreview: NSImage?         // latest stage preview / final result (downsampled)
     var appliedConfig: RestoreConfig?  // the settings this result was produced with (nil until done)
+    var output: URL?                   // where the result was written (nil until done)
 }
 
 /// The app's single source of truth. Owns the model store, inference engine, and batch
@@ -278,8 +279,8 @@ final class AppModel: ObservableObject {
         case .itemPreview(let id, _, let image):
             let ns = image.nsImage(maxDimension: 1200)
             update(id) { $0.afterPreview = ns }
-        case .itemFinished(let id, _, let config):
-            update(id) { $0.status = .done; $0.appliedConfig = config }
+        case .itemFinished(let id, let output, let config):
+            update(id) { $0.status = .done; $0.appliedConfig = config; $0.output = output }
         case .itemFailed(let id, let reason):
             update(id) { $0.status = .failed(reason) }
         case .itemSkipped(let id, let reason):
