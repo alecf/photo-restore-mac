@@ -11,6 +11,15 @@ private struct FakeRestorer: ImageRestoring {
     }
 }
 
+/// Like `FakeRestorer`, but takes long enough to act while a photo is in flight.
+private struct SlowRestorer: ImageRestoring {
+    func restore(_ loaded: LoadedImage, config: RestoreConfig,
+                 onEvent: (@Sendable (RestorePipeline.Event) -> Void)?) async throws -> RGBImage {
+        try await Task.sleep(for: .milliseconds(200))
+        return loaded.image
+    }
+}
+
 final class BatchCoordinatorTests: XCTestCase {
 
     private func tempDir() throws -> URL {
@@ -114,6 +123,35 @@ final class BatchCoordinatorTests: XCTestCase {
         _ = await drain(coord)
         let done = await coord.allItems
         XCTAssertEqual(done[0].status, .done)
+    }
+
+    /// Pause, then Start again before the current photo finishes: the batch keeps going.
+    func testStartBeforePauseTakesEffectResumes() async throws {
+        let inDir = try tempDir(), outDir = try tempDir()
+        let a = try writePNG("a.png", in: inDir)
+        let b = try writePNG("b.png", in: inDir)
+        let coord = BatchCoordinator(engine: SlowRestorer())
+        await coord.updateSettings(config: RestoreConfig(doFace: false),
+                                   policy: OutputPolicy(outputDirectory: outDir, format: .png))
+        await coord.enqueue([a, b])
+        await coord.start()
+        for await e in coord.events { if case .itemStarted = e { break } }
+        await coord.pause()
+        await coord.start()
+
+        let finished = await withTaskGroup(of: Bool.self) { group in
+            group.addTask {
+                for await e in coord.events { if case .batchFinished = e { return true } }
+                return false
+            }
+            group.addTask { try? await Task.sleep(for: .seconds(5)); return false }
+            let first = await group.next() ?? false
+            group.cancelAll()
+            return first
+        }
+        XCTAssertTrue(finished, "the batch stalled after the first photo")
+        let items = await coord.allItems
+        XCTAssertTrue(items.allSatisfy { $0.status == .done })
     }
 
     func testRemoveAndReorder() async throws {

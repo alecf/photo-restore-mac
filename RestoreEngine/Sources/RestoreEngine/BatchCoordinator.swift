@@ -80,10 +80,12 @@ public actor BatchCoordinator {
         items = reordered
     }
 
+    /// Starts the run loop, or keeps a pausing one going: after `pause()` the loop runs until the
+    /// current photo finishes, and a `start()` before then cancels the pause.
     public func start() {
+        paused = false
         guard !running else { return }
         running = true
-        paused = false
         loopTask = Task { await self.runLoop() }
     }
 
