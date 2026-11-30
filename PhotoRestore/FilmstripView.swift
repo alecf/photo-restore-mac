@@ -9,6 +9,7 @@ import UniformTypeIdentifiers
 struct FilmstripView: View {
     @ObservedObject var model: AppModel
     @FocusState private var focused: Bool
+    @State private var isDropTargeted = false
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -25,7 +26,8 @@ struct FilmstripView: View {
             .dropDestination(for: URL.self) { urls, _ in
                 model.add(urls: urls)
                 return !urls.isEmpty
-            }
+            } isTargeted: { isDropTargeted = $0 }
+            .overlay { if isDropTargeted { DropOutline().padding(4) } }
             .onChange(of: model.selectedID) { _, id in
                 if let id { withAnimation { proxy.scrollTo(id) } }
             }

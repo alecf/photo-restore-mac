@@ -6,6 +6,8 @@ import RestoreEngine
 /// modern macOS "drawer") that applies to whatever restores next.
 struct MainView: View {
     @ObservedObject var model: AppModel
+    /// Photos are being dragged over the window, so the viewer shows where they'll go.
+    var isDropTargeted = false
     @State private var showSettings = true
     @State private var comparePosition: CGFloat = 0.5
 
@@ -18,6 +20,7 @@ struct MainView: View {
     var body: some View {
         VStack(spacing: 0) {
             viewer
+                .overlay { if isDropTargeted { DropOutline().padding(8) } }
             Divider()
             FilmstripView(model: model)
                 .frame(height: 132)

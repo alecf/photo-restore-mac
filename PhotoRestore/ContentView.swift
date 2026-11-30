@@ -13,7 +13,7 @@ struct ContentView: View {
             } else if model.items.isEmpty {
                 EmptyDropView(model: model, isTargeted: isTargeted)
             } else {
-                MainView(model: model)
+                MainView(model: model, isDropTargeted: isTargeted)
             }
         }
         .frame(minWidth: 860, minHeight: 580)
@@ -22,6 +22,15 @@ struct ContentView: View {
             model.add(urls: urls)
             return true
         } isTargeted: { isTargeted = $0 }
+    }
+}
+
+/// Dashed outline marking where dropped photos will be added, while a drag is over it.
+struct DropOutline: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [8, 6]))
+            .allowsHitTesting(false)
     }
 }
 
