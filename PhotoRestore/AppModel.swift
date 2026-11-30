@@ -262,6 +262,12 @@ final class AppModel: ObservableObject {
 
     var selectedItem: UIItem? { items.first { $0.id == selectedID } ?? items.first }
 
+    /// Moves the selection `offset` photos along the filmstrip, stopping at either end.
+    func selectAdjacent(_ offset: Int) {
+        guard let current = selectedItem, let i = items.firstIndex(where: { $0.id == current.id }) else { return }
+        selectedID = items[min(max(i + offset, 0), items.count - 1)].id
+    }
+
     // MARK: - Event stream
 
     private func subscribe(to coordinator: BatchCoordinator) {

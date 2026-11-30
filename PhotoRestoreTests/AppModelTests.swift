@@ -167,6 +167,22 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(model.items.map(\.id), [item.id])
     }
 
+    func testSelectAdjacentStepsAndStopsAtTheEnds() {
+        let model = AppModel()
+        let a = UUID(), b = UUID()
+        model.items = [makeItem(id: a), makeItem(id: b)]
+        model.selectedID = a
+
+        model.selectAdjacent(1)
+        XCTAssertEqual(model.selectedID, b)
+        model.selectAdjacent(1)
+        XCTAssertEqual(model.selectedID, b)
+        model.selectAdjacent(-1)
+        XCTAssertEqual(model.selectedID, a)
+        model.selectAdjacent(-1)
+        XCTAssertEqual(model.selectedID, a)
+    }
+
     // MARK: - expand
 
     func testExpandFindsImagesSortedAndIgnoresNonImages() throws {

@@ -2,28 +2,48 @@ import SwiftUI
 import RestoreEngine
 
 /// Horizontal tray of every queued image with a status badge — peruse a 100+ batch while the
-/// viewer shows one before/after at a time. Click to select, drag to reorder, hover to remove,
-/// re-restore a done photo with the current settings, and right-click for the same actions
-/// plus Show in Finder.
+/// viewer shows one before/after at a time. Click to select (then ← → to step through and
+/// Delete to remove), drag to reorder, hover to remove, re-restore a done photo with the
+/// current settings, and right-click for the same actions plus Show in Finder.
 struct FilmstripView: View {
     @ObservedObject var model: AppModel
+    @FocusState private var focused: Bool
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: true) {
-            LazyHStack(spacing: 10) {
-                ForEach(model.items) { item in
-                    FilmstripCell(model: model, item: item)
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: true) {
+                LazyHStack(spacing: 10) {
+                    ForEach(model.items) { item in
+                        FilmstripCell(model: model, item: item) { focused = true }
+                            .id(item.id)
+                    }
                 }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 12)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 12)
+            .onChange(of: model.selectedID) { _, id in
+                if let id { withAnimation { proxy.scrollTo(id) } }
+            }
         }
+        .focusable()
+        .focused($focused)
+        .focusEffectDisabled()
+        .onMoveCommand { direction in
+            switch direction {
+            case .left: model.selectAdjacent(-1)
+            case .right: model.selectAdjacent(1)
+            default: break
+            }
+        }
+        .onDeleteCommand { if let item = model.selectedItem { model.remove(item) } }
     }
 }
 
 private struct FilmstripCell: View {
     @ObservedObject var model: AppModel
     let item: UIItem
+    /// Called when the cell is clicked, so the filmstrip takes keyboard focus.
+    let onSelect: () -> Void
     @State private var hovering = false
 
     private var selected: Bool { item.id == model.selectedID }
@@ -42,7 +62,7 @@ private struct FilmstripCell: View {
                 .foregroundStyle(selected ? .primary : .secondary)
         }
         .onHover { hovering = $0 }
-        .onTapGesture { model.selectedID = item.id }
+        .onTapGesture { model.selectedID = item.id; onSelect() }
         .draggable(item.id.uuidString) { dragPreview }
         .dropDestination(for: String.self) { ids, _ in
             if let s = ids.first, let uid = UUID(uuidString: s) { model.move(id: uid, before: item.id) }
