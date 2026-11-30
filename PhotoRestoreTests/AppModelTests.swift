@@ -110,14 +110,31 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(model.canReRestore(item))
     }
 
-    func testFailedAndSkippedCanBeRetriedUnlessInPlace() {
-        let model = AppModel()
-        model.outputDirectory = URL(fileURLWithPath: "/tmp/out")
-        XCTAssertTrue(model.canReRestore(makeItem(status: .failed("boom"))))
-        XCTAssertTrue(model.canReRestore(makeItem(status: .skipped("already restored"))))
+    func testFailedPhotosCanBeRetried() {
+        XCTAssertTrue(AppModel().canReRestore(makeItem(status: .failed("boom"))))
+    }
 
-        model.outputDirectory = URL(fileURLWithPath: "/tmp")  // output would replace /tmp/a.png
-        XCTAssertFalse(model.canReRestore(makeItem(status: .skipped("would overwrite the original"))))
+    /// A skipped photo offers a retry only when it would actually run: retrying one whose
+    /// output path holds a file must not replace that file unless overwriting is on.
+    func testSkippedPhotosCanBeRetriedOnlyWhenTheyWouldRun() throws {
+        let model = AppModel()
+        let dir = try makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let out = dir.appendingPathComponent("out", isDirectory: true)
+        try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        let item = makeItem(input: dir.appendingPathComponent("a.png"), status: .skipped("already restored"))
+        model.outputDirectory = out
+
+        XCTAssertTrue(model.canReRestore(item), "nothing at the output path any more")
+
+        try ImageSaving.save(RGBImage(width: 2, height: 2, fill: 1), to: out.appendingPathComponent("a.png"))
+        XCTAssertFalse(model.canReRestore(item), "would be skipped again")
+
+        model.overwrite = true
+        XCTAssertTrue(model.canReRestore(item))
+
+        model.outputDirectory = dir  // the output would replace the original itself
+        XCTAssertFalse(model.canReRestore(item))
     }
 
     // MARK: - output layout

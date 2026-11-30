@@ -143,6 +143,25 @@ final class BatchCoordinatorTests: XCTestCase {
         XCTAssertEqual(done[0].status, .done)
     }
 
+    /// A photo skipped because a file already sits at its output path didn't write that file
+    /// (it may be another photo's result or an original), so retrying it leaves the file alone.
+    func testReRestoreOfSkippedPhotoKeepsTheExistingFile() async throws {
+        let inDir = try tempDir(), outDir = try tempDir()
+        let a = try writePNG("a.png", in: inDir)
+        let existing = outDir.appendingPathComponent("a.png")
+        try Data("someone else's file".utf8).write(to: existing)
+        let coord = await makeCoordinator(outputDir: outDir)
+        let id = (await coord.enqueue([a]))[0].id
+
+        await coord.reRestore(id: id)
+        await coord.start()
+        _ = await drain(coord)
+
+        let items = await coord.allItems
+        XCTAssertEqual(items[0].status, .skipped("already restored"))
+        XCTAssertEqual(try Data(contentsOf: existing), Data("someone else's file".utf8))
+    }
+
     /// Pause, then Start again before the current photo finishes: the batch keeps going.
     func testStartBeforePauseTakesEffectResumes() async throws {
         let inDir = try tempDir(), outDir = try tempDir()

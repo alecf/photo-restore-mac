@@ -206,14 +206,17 @@ final class AppModel: ObservableObject {
         (config ?? currentConfig()).divergences()
     }
 
-    /// True if restoring the item again could change something: a failed or skipped photo can be
-    /// retried (unless its output would still land on the original), and a done one when the
-    /// current settings differ from the ones that produced its result.
+    /// True if restoring the item again could change something: a failed photo can be retried, a
+    /// skipped one once it would no longer be skipped (its output is gone, or overwriting is on,
+    /// and it wouldn't land on the original), and a done one when the current settings differ
+    /// from the ones that produced its result.
     func canReRestore(_ item: UIItem) -> Bool {
         switch item.status {
         case .queued, .processing: return false
         case .failed: return true
-        case .skipped: return !currentPolicy().isInPlace(for: item.input)
+        case .skipped:
+            let policy = currentPolicy()
+            return !policy.isInPlace(for: item.input) && !policy.shouldSkip(for: item.input)
         case .done:
             guard let used = item.appliedConfig else { return false }
             return used != currentConfig()

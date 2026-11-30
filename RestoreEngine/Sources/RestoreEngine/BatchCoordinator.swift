@@ -16,7 +16,8 @@ public actor BatchCoordinator {
     private var running = false
     private var paused = false
     private var loopTask: Task<Void, Never>?
-    /// Items re-queued by `reRestore`: their existing output is replaced even when `overwrite` is off.
+    /// Done items re-queued by `reRestore`: the file they wrote is replaced even when `overwrite`
+    /// is off, as long as they'd write it to the same place.
     private var replacing: Set<UUID> = []
 
     private let continuation: AsyncStream<BatchEvent>.Continuation
@@ -52,12 +53,13 @@ public actor BatchCoordinator {
     }
 
     /// Re-queue an already-finished/failed/skipped item so it restores again with current settings.
-    /// Asking for it again is permission to replace its existing output.
+    /// Asking a done item for it again is permission to replace the output it wrote; any other
+    /// existing file at its output path (another photo's result, an original) is still skipped.
     public func reRestore(id: UUID) {
         guard let i = items.firstIndex(where: { $0.id == id }) else { return }
         if items[i].status == .processing || items[i].status == .queued { return }
+        if items[i].status == .done { replacing.insert(id) }
         items[i].status = .queued
-        replacing.insert(id)
         emitProgress()
     }
 
@@ -108,7 +110,8 @@ public actor BatchCoordinator {
             let id = items[idx].id
 
             // Re-resolve output with current settings; re-check data-safety at run time.
-            let status = resolveStatus(for: input, policy: policy, replacing: replacing.remove(id) != nil)
+            let replace = replacing.remove(id) != nil && policy.outputURL(for: input) == items[idx].output
+            let status = resolveStatus(for: input, policy: policy, replacing: replace)
             if case .skipped(let r) = status {
                 items[idx].status = status
                 continuation.yield(.itemSkipped(id: id, reason: r))
