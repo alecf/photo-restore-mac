@@ -6,6 +6,7 @@ import RestoreEngine
 /// restores next (and enable per-photo "redo" when they diverge from a photo's last result).
 struct SettingsView: View {
     @ObservedObject var model: AppModel
+    @State private var showAdvanced = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -45,7 +46,7 @@ struct SettingsView: View {
                     }
                 }
 
-                DisclosureGroup("Advanced") {
+                Section(isExpanded: $showAdvanced) {
                     if model.faceEnabled {
                         Toggle("Match original color (B&W / sepia safe)", isOn: $model.matchColor)
                         Toggle("Match film grain", isOn: $model.matchGrain)
@@ -62,6 +63,12 @@ struct SettingsView: View {
                     }
                     Toggle("Overwrite existing outputs", isOn: $model.overwrite)
                     Toggle("Include subfolders", isOn: $model.includeSubfolders)
+                } header: {
+                    // The whole header toggles, not just the chevron.
+                    Text("Advanced")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                        .onTapGesture { withAnimation { showAdvanced.toggle() } }
                 }
             }
             .formStyle(.grouped)
