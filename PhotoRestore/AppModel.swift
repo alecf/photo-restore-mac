@@ -144,13 +144,15 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func currentPolicy() -> OutputPolicy {
-        OutputPolicy(outputDirectory: outputDirectory ?? defaultOutputDirectory(),
+    /// The first queued photo picks the default output folder; `pendingFirst` stands in for it
+    /// while the list is still empty.
+    private func currentPolicy(pendingFirst: URL? = nil) -> OutputPolicy {
+        OutputPolicy(outputDirectory: outputDirectory ?? defaultOutputDirectory(firstInput: items.first?.input ?? pendingFirst),
                      format: outputFormat, jpegQuality: jpegQuality, overwrite: overwrite)
     }
 
-    private func defaultOutputDirectory() -> URL {
-        let base = items.first?.input.deletingLastPathComponent()
+    private func defaultOutputDirectory(firstInput: URL?) -> URL {
+        let base = firstInput?.deletingLastPathComponent()
             ?? FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask).first
             ?? FileManager.default.homeDirectoryForCurrentUser
         return base.appendingPathComponent(Self.defaultOutputFolderName, isDirectory: true)
@@ -189,8 +191,11 @@ final class AppModel: ObservableObject {
     func add(urls: [URL]) {
         let images = expand(urls)
         guard !images.isEmpty, let coordinator else { return }
-        applyCurrentSettings()
+        // Check for earlier outputs in the folder these photos will be written to, which an
+        // empty list doesn't know yet.
+        let config = currentConfig(), policy = currentPolicy(pendingFirst: images.first)
         Task {
+            await coordinator.updateSettings(config: config, policy: policy)
             let added = await coordinator.enqueue(images)
             await MainActor.run {
                 for item in added where !self.items.contains(where: { $0.id == item.id }) {
