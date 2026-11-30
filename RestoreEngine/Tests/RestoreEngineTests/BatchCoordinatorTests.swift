@@ -162,6 +162,75 @@ final class BatchCoordinatorTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: existing), Data("someone else's file".utf8))
     }
 
+    /// Restoring a photo again after changing its output format targets a different path. A file
+    /// already there isn't the photo's own result, so it is left alone.
+    func testReRestoreToANewPathKeepsAFileAlreadyThere() async throws {
+        let inDir = try tempDir(), outDir = try tempDir()
+        let a = try writePNG("a.png", in: inDir)
+        let coord = await makeCoordinator(outputDir: outDir, format: .png)
+        let id = (await coord.enqueue([a]))[0].id
+        await coord.start()
+        _ = await drain(coord)
+
+        let sentinel = outDir.appendingPathComponent("a.jpg")
+        try Data("someone else's file".utf8).write(to: sentinel)
+        await coord.updateSettings(config: RestoreConfig(doFace: false),
+                                   policy: OutputPolicy(outputDirectory: outDir, format: .jpeg))
+        await coord.reRestore(id: id)
+        await coord.start()
+        _ = await drain(coord)
+
+        let items = await coord.allItems
+        XCTAssertEqual(items[0].status, .skipped("already restored"))
+        XCTAssertEqual(try Data(contentsOf: sentinel), Data("someone else's file".utf8))
+    }
+
+    /// A photo's own earlier result that something else has rewritten since (another photo with
+    /// overwriting on, or the user retouching it) is no longer the photo's to replace.
+    func testReRestoreKeepsAnOutputChangedSinceItWasWritten() async throws {
+        let inDir = try tempDir(), outDir = try tempDir()
+        let a = try writePNG("a.png", in: inDir)
+        let coord = await makeCoordinator(outputDir: outDir)
+        let id = (await coord.enqueue([a]))[0].id
+        await coord.start()
+        _ = await drain(coord)
+
+        let output = outDir.appendingPathComponent("a.png")
+        try Data("retouched".utf8).write(to: output)
+        await coord.reRestore(id: id)
+        await coord.start()
+        _ = await drain(coord)
+
+        let items = await coord.allItems
+        XCTAssertEqual(items[0].status, .skipped("its output was changed since it was restored"))
+        XCTAssertEqual(try Data(contentsOf: output), Data("retouched".utf8))
+    }
+
+    /// A Restore Again that fails doesn't use up the photo's claim on its own earlier result:
+    /// retrying it once the problem is fixed replaces that result.
+    func testRetryAfterAFailedReRestoreReplacesTheOwnOutput() async throws {
+        let inDir = try tempDir(), outDir = try tempDir()
+        let a = try writePNG("a.png", in: inDir)
+        let coord = await makeCoordinator(outputDir: outDir)
+        let id = (await coord.enqueue([a]))[0].id
+        await coord.start()
+        _ = await drain(coord)
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: outDir.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: outDir.path) }
+        await coord.reRestore(id: id)
+        await coord.start()
+        _ = await drain(coord)
+        if case .failed = (await coord.allItems)[0].status {} else { XCTFail("expected the re-restore to fail") }
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: outDir.path)
+        await coord.reRestore(id: id)
+        await coord.start()
+        _ = await drain(coord)
+        let items = await coord.allItems
+        XCTAssertEqual(items[0].status, .done)
+    }
+
     /// Pause, then Start again before the current photo finishes: the batch keeps going.
     func testStartBeforePauseTakesEffectResumes() async throws {
         let inDir = try tempDir(), outDir = try tempDir()

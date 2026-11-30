@@ -16,9 +16,11 @@ public actor BatchCoordinator {
     private var running = false
     private var paused = false
     private var loopTask: Task<Void, Never>?
-    /// Done items re-queued by `reRestore`: the file they wrote is replaced even when `overwrite`
-    /// is off, as long as they'd write it to the same place.
-    private var replacing: Set<UUID> = []
+    /// The file each item last saved, and its modification date right after the save. A queued
+    /// item may replace an existing output only when it is still that file, untouched since:
+    /// another photo's result, an original, or a retouched copy is never replaced unless
+    /// `overwrite` is on.
+    private var written: [UUID: (url: URL, modified: Date)] = [:]
 
     private let continuation: AsyncStream<BatchEvent>.Continuation
     public nonisolated let events: AsyncStream<BatchEvent>
@@ -53,12 +55,10 @@ public actor BatchCoordinator {
     }
 
     /// Re-queue an already-finished/failed/skipped item so it restores again with current settings.
-    /// Asking a done item for it again is permission to replace the output it wrote; any other
-    /// existing file at its output path (another photo's result, an original) is still skipped.
+    /// If it would write to the file it saved last time, untouched since, that file is replaced.
     public func reRestore(id: UUID) {
         guard let i = items.firstIndex(where: { $0.id == id }) else { return }
         if items[i].status == .processing || items[i].status == .queued { return }
-        if items[i].status == .done { replacing.insert(id) }
         items[i].status = .queued
         emitProgress()
     }
@@ -67,7 +67,7 @@ public actor BatchCoordinator {
     public func remove(id: UUID) {
         guard let i = items.firstIndex(where: { $0.id == id }), items[i].status != .processing else { return }
         items.remove(at: i)
-        replacing.remove(id)
+        written[id] = nil
         emitProgress()
     }
 
@@ -110,8 +110,7 @@ public actor BatchCoordinator {
             let id = items[idx].id
 
             // Re-resolve output with current settings; re-check data-safety at run time.
-            let replace = replacing.remove(id) != nil && policy.outputURL(for: input) == items[idx].output
-            let status = resolveStatus(for: input, policy: policy, replacing: replace)
+            let status = resolveStatus(for: input, policy: policy, id: id)
             if case .skipped(let r) = status {
                 items[idx].status = status
                 continuation.yield(.itemSkipped(id: id, reason: r))
@@ -135,6 +134,7 @@ public actor BatchCoordinator {
                     }
                 }
                 try ImageSaving.save(result, to: output, quality: policy.jpegQuality)
+                written[id] = Self.modificationDate(of: output).map { (output, $0) }
                 setStatus(id: id, .done)
                 cont.yield(.itemFinished(id: id, output: output, config: config))
             } catch is CancellationError {
@@ -153,10 +153,19 @@ public actor BatchCoordinator {
         }
     }
 
-    private func resolveStatus(for input: URL, policy: OutputPolicy, replacing: Bool = false) -> BatchItemStatus {
+    /// `id` names a queued item whose own earlier output, unchanged since, it may replace.
+    private func resolveStatus(for input: URL, policy: OutputPolicy, id: UUID? = nil) -> BatchItemStatus {
         if policy.isInPlace(for: input) { return .skipped("would overwrite the original") }
-        if !replacing && policy.shouldSkip(for: input) { return .skipped("already restored") }
-        return .queued
+        guard policy.shouldSkip(for: input) else { return .queued }
+        let output = policy.outputURL(for: input)
+        guard let id, let own = written[id], own.url == output else { return .skipped("already restored") }
+        return Self.modificationDate(of: output) == own.modified
+            ? .queued : .skipped("its output was changed since it was restored")
+    }
+
+    /// Read fresh from the file system each time; a `URL`'s cached resource values could go stale.
+    private static func modificationDate(of url: URL) -> Date? {
+        (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
     }
 
     private func setStatus(id: UUID, _ status: BatchItemStatus) {
