@@ -53,7 +53,7 @@ final class AppModel: ObservableObject {
     private let thumbnails = ThumbnailCache()
 
     enum SizeChoice: String, CaseIterable, Identifiable {
-        case keep = "Keep original", x2 = "2×", x3 = "3×", x4 = "4×", custom = "Custom…"
+        case keep = "Keep original", x2 = "2×", x3 = "3×", x4 = "4×", custom = "Custom"
         var id: String { rawValue }
     }
 
