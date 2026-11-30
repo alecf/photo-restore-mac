@@ -149,10 +149,14 @@ final class AppModel: ObservableObject {
     /// Output settings for the queued photos plus any `pending` ones being added. Photos keep
     /// their folder layout under the output folder, relative to the deepest folder holding all
     /// of them, so two photos with the same name in different subfolders get separate outputs.
-    /// By default the output folder is "Restored" inside that common folder.
+    /// By default the output folder is "Restored" inside that common folder. Photos with only
+    /// "/", "/Users" or "/Volumes" in common (say, on two different disks) have no folder of
+    /// their own to write next to, so they go flat into "Restored" beside the first photo.
     func currentPolicy(pending: [URL] = []) -> OutputPolicy {
-        let root = Self.commonFolder(of: items.map(\.input) + pending)
-        return OutputPolicy(outputDirectory: outputDirectory ?? defaultOutputDirectory(in: root),
+        let inputs = items.map(\.input) + pending
+        let root = Self.commonFolder(of: inputs).flatMap { ["/", "/Users", "/Volumes"].contains($0.path) ? nil : $0 }
+        let base = root ?? inputs.first?.deletingLastPathComponent()
+        return OutputPolicy(outputDirectory: outputDirectory ?? defaultOutputDirectory(in: base),
                             format: outputFormat, jpegQuality: jpegQuality, overwrite: overwrite,
                             sourceRoot: root)
     }
@@ -160,8 +164,8 @@ final class AppModel: ObservableObject {
     /// Where the next restored photo will be saved: the chosen folder, or the default.
     var effectiveOutputDirectory: URL { currentPolicy().outputDirectory }
 
-    private func defaultOutputDirectory(in root: URL?) -> URL {
-        let base = root
+    private func defaultOutputDirectory(in base: URL?) -> URL {
+        let base = base
             ?? FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask).first
             ?? FileManager.default.homeDirectoryForCurrentUser
         return base.appendingPathComponent(Self.defaultOutputFolderName, isDirectory: true)
@@ -177,12 +181,12 @@ final class AppModel: ObservableObject {
         return URL(fileURLWithPath: NSString.path(withComponents: common), isDirectory: true)
     }
 
-    /// The photo's path within the folder that holds every queued photo, e.g. "1950s/scan001.png"
+    /// The photo's path within the folder its output layout mirrors, e.g. "1950s/scan001.png"
     /// for a batch with subfolders; just the file name otherwise.
     func displayName(for item: UIItem) -> String {
         let parts = item.input.standardizedFileURL.pathComponents
-        let root = Self.commonFolder(of: items.map(\.input))?.pathComponents ?? []
-        guard parts.count > root.count, Array(parts.prefix(root.count)) == root else {
+        guard let root = currentPolicy().sourceRoot?.pathComponents,
+              parts.count > root.count, Array(parts.prefix(root.count)) == root else {
             return item.input.lastPathComponent
         }
         return parts.dropFirst(root.count).joined(separator: "/")

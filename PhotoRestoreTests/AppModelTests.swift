@@ -143,6 +143,18 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(policy.outputURL(for: b).path, "/scans/Restored/1960s/scan001.png")
     }
 
+    /// Photos sharing only "/Volumes" or "/" don't get an output folder at the disk root.
+    func testPhotosOnDifferentDisksGoBesideTheFirstPhoto() {
+        let model = AppModel()
+        let a = URL(fileURLWithPath: "/Volumes/Scans/1950s/a.tif")
+        let b = URL(fileURLWithPath: "/Volumes/Backup/b.jpg")
+        model.items = [makeItem(input: a), makeItem(input: b)]
+
+        let policy = model.currentPolicy()
+        XCTAssertEqual(policy.outputURL(for: a).path, "/Volumes/Scans/1950s/Restored/a.png")
+        XCTAssertEqual(policy.outputURL(for: b).path, "/Volumes/Scans/1950s/Restored/b.jpg")
+    }
+
     func testDisplayNameShowsSubfolderOnlyWhenThereIsOne() {
         let model = AppModel()
         let a = makeItem(input: URL(fileURLWithPath: "/scans/1950s/scan001.png"))
