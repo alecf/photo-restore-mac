@@ -244,7 +244,8 @@ final class AppModel: ObservableObject {
         Task { await coordinator?.remove(id: item.id) }
     }
 
-    func move(id: UUID, before targetID: UUID) {
+    /// Moves a photo in front of `targetID`, or to the end when `targetID` is nil or gone.
+    func move(id: UUID, before targetID: UUID?) {
         guard id != targetID,
               let from = items.firstIndex(where: { $0.id == id }) else { return }
         let moved = items.remove(at: from)
@@ -252,6 +253,12 @@ final class AppModel: ObservableObject {
         items.insert(moved, at: insertAt)
         let order = items.map(\.id)
         Task { await coordinator?.reorder(order) }
+    }
+
+    /// The photo after `id` in the list, or nil for the last one.
+    func id(after id: UUID) -> UUID? {
+        guard let i = items.firstIndex(where: { $0.id == id }), i + 1 < items.count else { return nil }
+        return items[i + 1].id
     }
 
     func choosePhotos() {

@@ -142,6 +142,19 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(model.items.map(\.id), [b, a])
     }
 
+    /// Dropping on the right half of the last photo moves the dragged one to the end.
+    func testMoveAfterTheLastPhoto() {
+        let model = AppModel()
+        let a = UUID(), b = UUID(), c = UUID()
+        model.items = [makeItem(id: a), makeItem(id: b), makeItem(id: c)]
+
+        model.move(id: a, before: model.id(after: c))
+        XCTAssertEqual(model.items.map(\.id), [b, c, a])
+
+        model.move(id: a, before: model.id(after: b))
+        XCTAssertEqual(model.items.map(\.id), [b, a, c])
+    }
+
     // MARK: - remove
 
     func testRemoveSelectsTheNeighbor() {

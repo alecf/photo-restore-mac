@@ -83,9 +83,11 @@ private struct FilmstripCell: View {
         .onHover { hovering = $0 }
         .onTapGesture { model.selectedID = item.id; onSelect() }
         .draggable(FilmstripPhotoDrag(id: item.id)) { dragPreview }
-        .dropDestination(for: FilmstripPhotoDrag.self) { drags, _ in
+        .dropDestination(for: FilmstripPhotoDrag.self) { drags, location in
             guard let drag = drags.first else { return false }
-            model.move(id: drag.id, before: item.id)
+            // The right half of a photo means "after it", so a photo can be moved to the end.
+            let before = location.x < 42 ? item.id : model.id(after: item.id)
+            model.move(id: drag.id, before: before)
             return true
         }
         .contextMenu { actions }
