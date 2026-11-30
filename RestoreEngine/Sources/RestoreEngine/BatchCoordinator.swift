@@ -123,6 +123,8 @@ public actor BatchCoordinator {
 
             do {
                 try Task.checkCancellation()
+                // Fail fast on an unwritable output folder, before seconds of restoring per photo.
+                try policy.validateWritable()
                 let loaded = try ImageLoading.load(url: input)
                 let result = try await engine.restore(loaded, config: config) { event in
                     if case .preview(let stage, let image) = event {
