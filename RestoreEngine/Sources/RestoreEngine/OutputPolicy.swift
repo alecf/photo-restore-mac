@@ -4,7 +4,7 @@ public enum OutputFormat: String, Sendable, CaseIterable, Codable {
     case png, jpeg, keep   // keep = JPEG for JPEG sources, PNG otherwise
 }
 
-public enum OutputError: Error, CustomStringConvertible {
+public enum OutputError: UserFacingError {
     case inPlaceOverwrite(URL)
     case notWritable(URL)
     public var description: String {

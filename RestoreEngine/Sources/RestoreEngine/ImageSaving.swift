@@ -3,7 +3,14 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-public enum ImageSavingError: Error { case encodeFailed(URL) }
+public enum ImageSavingError: UserFacingError {
+    case encodeFailed(URL)
+    public var description: String {
+        switch self {
+        case .encodeFailed(let url): return "could not save image: \(url.lastPathComponent)"
+        }
+    }
+}
 
 /// Writes an `RGBImage` to disk as PNG or JPEG (type inferred from the destination extension),
 /// creating intermediate directories. EXIF carry-over is a later refinement.

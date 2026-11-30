@@ -96,6 +96,25 @@ final class BatchCoordinatorTests: XCTestCase {
         XCTAssertTrue(items.contains { if case .failed = $0.status { return $0.input.lastPathComponent == "bad.png" }; return false })
     }
 
+    /// A photo that can't be saved fails with a reason a person can read, not an error dump.
+    func testUnwritableOutputFailsWithReadableReason() async throws {
+        let inDir = try tempDir(), outDir = try tempDir()
+        let a = try writePNG("a.png", in: inDir)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: outDir.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: outDir.path) }
+        let readOnly = outDir.appendingPathComponent("Restored")
+
+        let coord = await makeCoordinator(outputDir: readOnly)
+        await coord.enqueue([a])
+        await coord.start()
+        let reasons = await drain(coord).compactMap { e -> String? in
+            if case .itemFailed(_, let reason) = e { return reason }; return nil
+        }
+        XCTAssertEqual(reasons.count, 1)
+        XCTAssertFalse(reasons[0].contains("Domain="), reasons[0])
+        XCTAssertFalse(reasons[0].contains("Error("), reasons[0])
+    }
+
     func testInPlaceItemIsSkipped() async throws {
         let dir = try tempDir()
         let a = try writePNG("a.png", in: dir)

@@ -9,7 +9,7 @@ import Foundation
 /// purging it under disk pressure and forcing a surprise re-download.
 public actor ModelStore {
 
-    public enum ModelError: Error, CustomStringConvertible {
+    public enum ModelError: UserFacingError {
         case offline
         case http(Int)
         case verificationFailed(model: String, expected: String, got: String)

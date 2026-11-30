@@ -137,8 +137,9 @@ public actor BatchCoordinator {
                 cont.yield(.itemSkipped(id: id, reason: "cancelled"))
                 break
             } catch {
-                setStatus(id: id, .failed("\(error)"))
-                cont.yield(.itemFailed(id: id, reason: "\(error)"))
+                let reason = error.localizedDescription
+                setStatus(id: id, .failed(reason))
+                cont.yield(.itemFailed(id: id, reason: reason))
             }
             emitProgress()
         }

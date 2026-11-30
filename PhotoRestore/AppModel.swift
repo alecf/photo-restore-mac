@@ -90,7 +90,7 @@ final class AppModel: ObservableObject {
             }
             setupMessage = nil
             await refreshReadiness()
-        } catch { setupMessage = "\(error)" }
+        } catch { setupMessage = error.localizedDescription }
     }
 
     func importModels(from directory: URL) async {
@@ -103,7 +103,7 @@ final class AppModel: ObservableObject {
             } else {
                 setupMessage = "Folder is missing some model files (need \(ModelRegistry.fileNamesList))."
             }
-        } catch { setupMessage = "Couldn't install models: \(error)" }
+        } catch { setupMessage = "Couldn't install models: \(error.localizedDescription)" }
     }
 
     private func buildEngineIfNeeded() async {
@@ -118,7 +118,7 @@ final class AppModel: ObservableObject {
             applyCurrentSettings()
             Task { await engine.warmUp() }
         } catch {
-            setupMessage = "Couldn't load models: \(error)"; modelsReady = false
+            setupMessage = "Couldn't load models: \(error.localizedDescription)"; modelsReady = false
         }
     }
 
