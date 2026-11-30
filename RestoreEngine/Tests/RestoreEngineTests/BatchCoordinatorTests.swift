@@ -97,10 +97,11 @@ final class BatchCoordinatorTests: XCTestCase {
         if case .skipped = (await coord.allItems)[0].status {} else { XCTFail("expected skipped") }
     }
 
-    func testReRestoreRequeuesAndRuns() async throws {
+    /// Re-restoring replaces the item's own output even with "overwrite existing" off.
+    func testReRestoreRequeuesAndReplacesOutput() async throws {
         let inDir = try tempDir(), outDir = try tempDir()
         let a = try writePNG("a.png", in: inDir)
-        let coord = await makeCoordinator(outputDir: outDir, overwrite: true)
+        let coord = await makeCoordinator(outputDir: outDir)
         await coord.enqueue([a])
         await coord.start()
         _ = await drain(coord)

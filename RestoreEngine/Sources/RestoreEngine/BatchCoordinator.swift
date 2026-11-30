@@ -17,6 +17,8 @@ public actor BatchCoordinator {
     private var running = false
     private var paused = false
     private var loopTask: Task<Void, Never>?
+    /// Items re-queued by `reRestore`: their existing output is replaced even when `overwrite` is off.
+    private var replacing: Set<UUID> = []
 
     private let continuation: AsyncStream<BatchEvent>.Continuation
     public nonisolated let events: AsyncStream<BatchEvent>
@@ -52,10 +54,12 @@ public actor BatchCoordinator {
     }
 
     /// Re-queue an already-finished/failed/skipped item so it restores again with current settings.
+    /// Asking for it again is permission to replace its existing output.
     public func reRestore(id: UUID) {
         guard let i = items.firstIndex(where: { $0.id == id }) else { return }
         if items[i].status == .processing || items[i].status == .queued { return }
         items[i].status = .queued
+        replacing.insert(id)
         emitProgress()
     }
 
@@ -63,6 +67,7 @@ public actor BatchCoordinator {
     public func remove(id: UUID) {
         guard let i = items.firstIndex(where: { $0.id == id }), items[i].status != .processing else { return }
         items.remove(at: i)
+        replacing.remove(id)
         emitProgress()
     }
 
@@ -100,19 +105,19 @@ public actor BatchCoordinator {
             guard let policy = livePolicy else { break }
             let config = liveConfig
             let input = items[idx].input
+            let id = items[idx].id
 
             // Re-resolve output with current settings; re-check data-safety at run time.
-            let status = resolveStatus(for: input, policy: policy)
+            let status = resolveStatus(for: input, policy: policy, replacing: replacing.remove(id) != nil)
             if case .skipped(let r) = status {
                 items[idx].status = status
-                continuation.yield(.itemSkipped(id: items[idx].id, reason: r))
+                continuation.yield(.itemSkipped(id: id, reason: r))
                 emitProgress()
                 continue
             }
             let output = policy.outputURL(for: input)
             items[idx].output = output
             items[idx].status = .processing
-            let id = items[idx].id
             let cont = continuation
             cont.yield(.itemStarted(id: id))
 
@@ -142,9 +147,9 @@ public actor BatchCoordinator {
         }
     }
 
-    private func resolveStatus(for input: URL, policy: OutputPolicy) -> BatchItemStatus {
+    private func resolveStatus(for input: URL, policy: OutputPolicy, replacing: Bool = false) -> BatchItemStatus {
         if policy.isInPlace(for: input) { return .skipped("would overwrite the original") }
-        if policy.shouldSkip(for: input) { return .skipped("already restored") }
+        if !replacing && policy.shouldSkip(for: input) { return .skipped("already restored") }
         return .queued
     }
 
