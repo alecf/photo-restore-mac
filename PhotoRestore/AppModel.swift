@@ -307,10 +307,12 @@ final class AppModel: ObservableObject {
             update(id) { $0.afterPreview = ns }
         case .itemFinished(let id, let output, let config):
             update(id) { $0.status = .done; $0.appliedConfig = config; $0.output = output }
+        // Nothing was saved for a failed or skipped photo, so drop any stage preview rather than
+        // show it as if it were the result.
         case .itemFailed(let id, let reason):
-            update(id) { $0.status = .failed(reason) }
+            update(id) { $0.status = .failed(reason); $0.afterPreview = nil }
         case .itemSkipped(let id, let reason):
-            update(id) { $0.status = .skipped(reason) }
+            update(id) { $0.status = .skipped(reason); $0.afterPreview = nil }
         case .batchProgress(let c, let t):
             completed = c; total = t
         case .batchFinished:

@@ -300,19 +300,24 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(model.items[0].output, output)
     }
 
-    func testApplyItemFailedAndSkipped() {
+    /// A failed or skipped photo keeps no stage preview: the viewer must not show it as a result.
+    func testApplyItemFailedAndSkippedDropPreviews() {
         let model = AppModel()
         let id1 = UUID(), id2 = UUID()
         model.items = [
             makeItem(id: id1, status: .processing),
             makeItem(id: id2, status: .processing),
         ]
+        model.items[0].afterPreview = NSImage(size: NSSize(width: 1, height: 1))
+        model.items[1].afterPreview = NSImage(size: NSSize(width: 1, height: 1))
 
         model.apply(.itemFailed(id: id1, reason: "boom"))
-        model.apply(.itemSkipped(id: id2, reason: "exists"))
+        model.apply(.itemSkipped(id: id2, reason: "cancelled"))
 
         XCTAssertEqual(model.items[0].status, .failed("boom"))
-        XCTAssertEqual(model.items[1].status, .skipped("exists"))
+        XCTAssertEqual(model.items[1].status, .skipped("cancelled"))
+        XCTAssertNil(model.items[0].afterPreview)
+        XCTAssertNil(model.items[1].afterPreview)
     }
 
     func testApplyBatchProgressAndFinished() {
