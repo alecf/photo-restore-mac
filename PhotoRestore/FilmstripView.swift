@@ -69,7 +69,12 @@ private struct FilmstripCell: View {
             return true
         }
         .contextMenu { actions }
+        // One element per photo for VoiceOver; the hover buttons are reachable as its actions.
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(item.input.lastPathComponent), \(item.status.label)")
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { model.selectedID = item.id; onSelect() }
+        .accessibilityActions { actions }
     }
 
     @ViewBuilder private var actions: some View {

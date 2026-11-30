@@ -53,7 +53,7 @@ struct MainView: View {
                 .keyboardShortcut(.space, modifiers: [])
                 .disabled(!hasQueued && !model.isRunning)
 
-                Button { showSettings.toggle() } label: { Image(systemName: "slider.horizontal.3") }
+                Button { showSettings.toggle() } label: { Label("Settings", systemImage: "slider.horizontal.3") }
                     .help("Settings")
             }
         }
