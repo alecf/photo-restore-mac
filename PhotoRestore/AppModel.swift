@@ -11,6 +11,7 @@ struct UIItem: Identifiable {
     var afterPreview: NSImage?         // latest stage preview / final result (downsampled)
     var appliedConfig: RestoreConfig?  // the settings this result was produced with (nil until done)
     var output: URL?                   // where the result was written (nil until done)
+    var appliedJPEGQuality: Int?       // the JPEG quality it was saved at (nil for PNG or until done)
 }
 
 /// The app's single source of truth. Owns the model store, inference engine, and batch
@@ -222,8 +223,9 @@ final class AppModel: ObservableObject {
 
     /// True if restoring the item again could change something: a failed photo can be retried, a
     /// skipped one once it would no longer be skipped (its output is gone, or overwriting is on,
-    /// and it wouldn't land on the original), and a done one when the current settings differ
-    /// from the ones that produced its result.
+    /// and it wouldn't land on the original), and a done one when anything that shapes its output
+    /// file differs now: the restore settings, where or in which format it's saved, or the JPEG
+    /// quality of a JPEG result.
     func canReRestore(_ item: UIItem) -> Bool {
         switch item.status {
         case .queued, .processing: return false
@@ -233,7 +235,10 @@ final class AppModel: ObservableObject {
             return !policy.isInPlace(for: item.input) && !policy.shouldSkip(for: item.input)
         case .done:
             guard let used = item.appliedConfig else { return false }
-            return used != currentConfig()
+            if used != currentConfig() { return true }
+            guard let output = item.output else { return false }
+            if currentPolicy().outputURL(for: item.input) != output { return true }
+            return item.appliedJPEGQuality.map { $0 != jpegQuality } ?? false
         }
     }
 
@@ -352,8 +357,10 @@ final class AppModel: ObservableObject {
         case .itemPreview(let id, _, let image):
             let ns = image.nsImage(maxDimension: 1200)
             update(id) { $0.afterPreview = ns }
-        case .itemFinished(let id, let output, let config):
-            update(id) { $0.status = .done; $0.appliedConfig = config; $0.output = output }
+        case .itemFinished(let id, let output, let config, let quality):
+            update(id) {
+                $0.status = .done; $0.appliedConfig = config; $0.output = output; $0.appliedJPEGQuality = quality
+            }
         // Nothing was saved for a failed or skipped photo, so drop any stage preview rather than
         // show it as if it were the result.
         case .itemFailed(let id, let reason):

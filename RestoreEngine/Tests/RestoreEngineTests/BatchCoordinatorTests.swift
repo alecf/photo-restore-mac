@@ -74,7 +74,7 @@ final class BatchCoordinatorTests: XCTestCase {
         await coord.start()
         let events = await drain(coord)
         let finished = events.compactMap { e -> RestoreConfig? in
-            if case .itemFinished(_, _, let cfg) = e { return cfg }; return nil
+            if case .itemFinished(_, _, let cfg, _) = e { return cfg }; return nil
         }
         XCTAssertEqual(finished.first?.doFace, false, "reported config should match live settings")
     }

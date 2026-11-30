@@ -110,6 +110,25 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(model.canReRestore(item))
     }
 
+    /// A done photo can be restored again after a change to how it's saved, not only to how it's
+    /// restored: the JPEG quality of a JPEG result, or the format.
+    func testDonePhotoCanBeRestoredAgainAfterAnOutputSettingChange() {
+        let model = AppModel()
+        let input = URL(fileURLWithPath: "/scans/a.jpg")
+        var item = makeItem(input: input, status: .done, appliedConfig: model.currentConfig())
+        model.items = [item]
+        item.output = model.currentPolicy().outputURL(for: input)
+        item.appliedJPEGQuality = model.jpegQuality
+        XCTAssertFalse(model.canReRestore(item))
+
+        model.jpegQuality = 60
+        XCTAssertTrue(model.canReRestore(item))
+
+        model.jpegQuality = item.appliedJPEGQuality!
+        model.outputFormat = .png
+        XCTAssertTrue(model.canReRestore(item))
+    }
+
     func testFailedPhotosCanBeRetried() {
         XCTAssertTrue(AppModel().canReRestore(makeItem(status: .failed("boom"))))
     }
@@ -378,11 +397,12 @@ final class AppModelTests: XCTestCase {
         model.items = [makeItem(id: id, input: input, status: .processing)]
         let config = RestoreConfig(faceBlend: 0.5)
 
-        model.apply(.itemFinished(id: id, output: output, config: config))
+        model.apply(.itemFinished(id: id, output: output, config: config, jpegQuality: nil))
 
         XCTAssertEqual(model.items[0].status, .done)
         XCTAssertEqual(model.items[0].appliedConfig, config)
         XCTAssertEqual(model.items[0].output, output)
+        XCTAssertNil(model.items[0].appliedJPEGQuality)
     }
 
     /// A failed or skipped photo keeps no stage preview: the viewer must not show it as a result.

@@ -136,7 +136,9 @@ public actor BatchCoordinator {
                 try ImageSaving.save(result, to: output, quality: policy.jpegQuality)
                 written[id] = Self.modificationDate(of: output).map { (output, $0) }
                 setStatus(id: id, .done)
-                cont.yield(.itemFinished(id: id, output: output, config: config))
+                let isJPEG = ["jpg", "jpeg"].contains(output.pathExtension.lowercased())
+                cont.yield(.itemFinished(id: id, output: output, config: config,
+                                         jpegQuality: isJPEG ? policy.jpegQuality : nil))
             } catch is CancellationError {
                 setStatus(id: id, .skipped("cancelled"))
                 cont.yield(.itemSkipped(id: id, reason: "cancelled"))
