@@ -25,9 +25,10 @@ struct MainView: View {
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 Button { model.chooseOutputDirectory() } label: {
-                    Label(outputLabel, systemImage: "folder")
+                    Label(model.effectiveOutputDirectory.lastPathComponent, systemImage: "folder")
+                        .labelStyle(.titleAndIcon)
                 }
-                .help("Choose where restored photos are saved")
+                .help("Saving to \((model.effectiveOutputDirectory.path as NSString).abbreviatingWithTildeInPath). Click to choose another folder.")
             }
             ToolbarItem(placement: .principal) {
                 if model.total > 0 {
@@ -62,11 +63,6 @@ struct MainView: View {
                 .inspectorColumnWidth(min: 280, ideal: 320, max: 380)
         }
         .navigationTitle("Photo Restore")
-    }
-
-    private var outputLabel: String {
-        if let name = model.outputDirectory?.lastPathComponent, !name.isEmpty { return name }
-        return "Output folder"
     }
 
     @ViewBuilder private var viewer: some View {

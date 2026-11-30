@@ -153,6 +153,9 @@ final class AppModel: ObservableObject {
                      format: outputFormat, jpegQuality: jpegQuality, overwrite: overwrite)
     }
 
+    /// Where the next restored photo will be saved: the chosen folder, or the default.
+    var effectiveOutputDirectory: URL { currentPolicy().outputDirectory }
+
     private func defaultOutputDirectory(firstInput: URL?) -> URL {
         let base = firstInput?.deletingLastPathComponent()
             ?? FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask).first
