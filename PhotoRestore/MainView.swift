@@ -63,6 +63,7 @@ struct MainView: View {
                 .inspectorColumnWidth(min: 280, ideal: 320, max: 380)
         }
         .navigationTitle("Photo Restore")
+        .navigationSubtitle(selected?.input.lastPathComponent ?? "")
     }
 
     @ViewBuilder private var viewer: some View {
