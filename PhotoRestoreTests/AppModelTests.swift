@@ -313,4 +313,16 @@ final class AppModelTests: XCTestCase {
         model.apply(.batchFinished)
         XCTAssertFalse(model.isRunning)
     }
+
+    func testDockBadgeCountsPhotosLeftWhileRunning() {
+        let model = AppModel()
+        defer { NSApp.dockTile.badgeLabel = nil }
+        model.isRunning = true
+
+        model.apply(.batchProgress(completed: 2, total: 5))
+        XCTAssertEqual(NSApp.dockTile.badgeLabel, "3")
+
+        model.pause()
+        XCTAssertNil(NSApp.dockTile.badgeLabel)
+    }
 }

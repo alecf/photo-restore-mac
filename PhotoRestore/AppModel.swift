@@ -28,9 +28,9 @@ final class AppModel: ObservableObject {
     // Queue + selection
     @Published var items: [UIItem] = []
     @Published var selectedID: UUID?
-    @Published var isRunning = false
-    @Published var completed = 0
-    @Published var total = 0
+    @Published var isRunning = false { didSet { updateDockBadge() } }
+    @Published var completed = 0 { didSet { updateDockBadge() } }
+    @Published var total = 0 { didSet { updateDockBadge() } }
 
     // Settings (mapped to RestoreConfig + OutputPolicy). Changing any pushes to the coordinator.
     @Published var sizeChoice: SizeChoice = .keep { didSet { applyCurrentSettings() } }
@@ -314,6 +314,13 @@ final class AppModel: ObservableObject {
     private func update(_ id: UUID, _ change: (inout UIItem) -> Void) {
         guard let i = items.firstIndex(where: { $0.id == id }) else { return }
         change(&items[i])
+    }
+
+    /// While a batch runs, the Dock icon shows how many photos are left, so progress is
+    /// visible from other apps.
+    private func updateDockBadge() {
+        let remaining = total - completed
+        NSApp?.dockTile.badgeLabel = isRunning && remaining > 0 ? "\(remaining)" : nil
     }
 
     // MARK: - Folder expansion
