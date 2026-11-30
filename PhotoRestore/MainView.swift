@@ -7,6 +7,7 @@ import RestoreEngine
 struct MainView: View {
     @ObservedObject var model: AppModel
     @State private var showSettings = true
+    @State private var comparePosition: CGFloat = 0.5
 
     private var selected: UIItem? { model.selectedItem }
 
@@ -74,7 +75,8 @@ struct MainView: View {
                 before: model.beforeImage(for: item),
                 after: item.afterPreview,
                 status: item.status,
-                divergences: model.divergences(for: item.appliedConfig)
+                divergences: model.divergences(for: item.appliedConfig),
+                fraction: $comparePosition
             )
             .id(item.id)
             .frame(maxWidth: .infinity, maxHeight: .infinity)

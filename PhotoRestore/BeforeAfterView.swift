@@ -10,7 +10,9 @@ struct BeforeAfterView: View {
     let status: BatchItemStatus
     var divergences: [String] = []
 
-    @State private var fraction: CGFloat = 0.5
+    /// Divider position, 0 (all after) to 1 (all before). Owned by the caller so it stays put
+    /// when switching photos.
+    @Binding var fraction: CGFloat
 
     var body: some View {
         VStack(spacing: 0) {
