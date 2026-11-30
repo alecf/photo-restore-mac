@@ -177,6 +177,17 @@ final class AppModel: ObservableObject {
         return URL(fileURLWithPath: NSString.path(withComponents: common), isDirectory: true)
     }
 
+    /// The photo's path within the folder that holds every queued photo, e.g. "1950s/scan001.png"
+    /// for a batch with subfolders; just the file name otherwise.
+    func displayName(for item: UIItem) -> String {
+        let parts = item.input.standardizedFileURL.pathComponents
+        let root = Self.commonFolder(of: items.map(\.input))?.pathComponents ?? []
+        guard parts.count > root.count, Array(parts.prefix(root.count)) == root else {
+            return item.input.lastPathComponent
+        }
+        return parts.dropFirst(root.count).joined(separator: "/")
+    }
+
     static let defaultOutputFolderName = "Restored"
 
     /// Push current settings to the coordinator so they apply to whatever restores next.

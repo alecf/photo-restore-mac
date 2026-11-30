@@ -143,6 +143,19 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(policy.outputURL(for: b).path, "/scans/Restored/1960s/scan001.png")
     }
 
+    func testDisplayNameShowsSubfolderOnlyWhenThereIsOne() {
+        let model = AppModel()
+        let a = makeItem(input: URL(fileURLWithPath: "/scans/1950s/scan001.png"))
+        let b = makeItem(input: URL(fileURLWithPath: "/scans/1960s/scan001.png"))
+
+        model.items = [a]
+        XCTAssertEqual(model.displayName(for: a), "scan001.png")
+
+        model.items = [a, b]
+        XCTAssertEqual(model.displayName(for: a), "1950s/scan001.png")
+        XCTAssertEqual(model.displayName(for: b), "1960s/scan001.png")
+    }
+
     // MARK: - move
 
     func testMoveReordersItems() {
