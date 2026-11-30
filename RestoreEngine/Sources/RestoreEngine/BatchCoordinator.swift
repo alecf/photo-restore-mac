@@ -10,7 +10,6 @@ import Foundation
 /// finished item reports the exact config it used.
 public actor BatchCoordinator {
     private let engine: any ImageRestoring
-    private let quality: Int
     private var items: [BatchItem] = []
     private var liveConfig = RestoreConfig()
     private var livePolicy: OutputPolicy?
@@ -23,9 +22,8 @@ public actor BatchCoordinator {
     private let continuation: AsyncStream<BatchEvent>.Continuation
     public nonisolated let events: AsyncStream<BatchEvent>
 
-    public init(engine: any ImageRestoring, quality: Int = 95) {
+    public init(engine: any ImageRestoring) {
         self.engine = engine
-        self.quality = quality
         (self.events, self.continuation) = AsyncStream.makeStream(of: BatchEvent.self)
     }
 
@@ -131,7 +129,7 @@ public actor BatchCoordinator {
                         cont.yield(.itemPreview(id: id, stage: stage, image: image))
                     }
                 }
-                try ImageSaving.save(result, to: output, quality: quality)
+                try ImageSaving.save(result, to: output, quality: policy.jpegQuality)
                 setStatus(id: id, .done)
                 cont.yield(.itemFinished(id: id, output: output, config: config))
             } catch is CancellationError {

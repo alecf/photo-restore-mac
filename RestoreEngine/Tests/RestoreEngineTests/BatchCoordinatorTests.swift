@@ -154,6 +154,36 @@ final class BatchCoordinatorTests: XCTestCase {
         XCTAssertTrue(items.allSatisfy { $0.status == .done })
     }
 
+    /// JPEG quality comes from the live settings, so changing it applies to the next restore.
+    func testJPEGQualityFollowsLiveSettings() async throws {
+        let inDir = try tempDir(), outDir = try tempDir()
+        // Detail for the encoder to throw away: a flat image compresses the same at any quality.
+        let noise = RGBImage(width: 64, height: 64, pixels: (0..<64 * 64 * 3).map { _ in UInt8.random(in: 0...255) })
+        let a = inDir.appendingPathComponent("a.png")
+        try ImageSaving.save(noise, to: a)
+        let coord = BatchCoordinator(engine: FakeRestorer())
+        func setQuality(_ q: Int) async {
+            await coord.updateSettings(config: RestoreConfig(doFace: false),
+                                       policy: OutputPolicy(outputDirectory: outDir, format: .jpeg, jpegQuality: q))
+        }
+        func outputSize() throws -> Int {
+            let attrs = try FileManager.default.attributesOfItem(atPath: outDir.appendingPathComponent("a.jpg").path)
+            return (attrs[.size] as? Int) ?? 0
+        }
+
+        await setQuality(5)
+        let id = (await coord.enqueue([a]))[0].id
+        await coord.start()
+        _ = await drain(coord)
+        let low = try outputSize()
+
+        await setQuality(100)
+        await coord.reRestore(id: id)
+        await coord.start()
+        _ = await drain(coord)
+        XCTAssertGreaterThan(try outputSize(), low)
+    }
+
     func testRemoveAndReorder() async throws {
         let inDir = try tempDir(), outDir = try tempDir()
         let a = try writePNG("a.png", in: inDir)

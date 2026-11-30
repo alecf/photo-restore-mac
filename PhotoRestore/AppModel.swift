@@ -41,7 +41,7 @@ final class AppModel: ObservableObject {
     @Published var skipLargeFaces = true { didSet { applyCurrentSettings() } }
     @Published var autoContrast = true { didSet { applyCurrentSettings() } }
     @Published var outputFormat: OutputFormat = .keep { didSet { applyCurrentSettings() } }
-    @Published var jpegQuality = 95
+    @Published var jpegQuality = 95 { didSet { applyCurrentSettings() } }
     @Published var overwrite = false { didSet { applyCurrentSettings() } }
     @Published var includeSubfolders = true
     @Published var outputDirectory: URL? { didSet { applyCurrentSettings() } }
@@ -110,7 +110,7 @@ final class AppModel: ObservableObject {
         do {
             let engine = try InferenceEngine.make(esrganURL: urls.esrgan, gfpganURL: urls.gfpgan, parseURL: urls.parse)
             self.engine = engine
-            let coordinator = BatchCoordinator(engine: engine, quality: jpegQuality)
+            let coordinator = BatchCoordinator(engine: engine)
             self.coordinator = coordinator
             subscribe(to: coordinator)
             applyCurrentSettings()
@@ -146,7 +146,7 @@ final class AppModel: ObservableObject {
 
     private func currentPolicy() -> OutputPolicy {
         OutputPolicy(outputDirectory: outputDirectory ?? defaultOutputDirectory(),
-                     format: outputFormat, overwrite: overwrite)
+                     format: outputFormat, jpegQuality: jpegQuality, overwrite: overwrite)
     }
 
     private func defaultOutputDirectory() -> URL {
