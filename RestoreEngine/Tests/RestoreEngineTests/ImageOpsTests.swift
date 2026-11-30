@@ -21,6 +21,14 @@ final class ImageOpsTests: XCTestCase {
         XCTAssertEqual(back.pixels, img.pixels)
     }
 
+    /// A photo moved or deleted after it was queued fails as missing, not as undecodable.
+    func testLoadingAMissingFileSaysItIsMissing() {
+        let gone = FileManager.default.temporaryDirectory.appendingPathComponent("gone-\(UUID()).jpg")
+        XCTAssertThrowsError(try ImageLoading.load(url: gone)) { error in
+            XCTAssertEqual("\(error)", "file not found: \(gone.lastPathComponent)")
+        }
+    }
+
     func testGrayscaleDetection() {
         let gray = RGBImage(width: 4, height: 4, fill: 90)
         XCTAssertTrue(ImageLoading.looksGrayscale(gray))
