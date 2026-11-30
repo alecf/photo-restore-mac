@@ -334,6 +334,8 @@ final class AppModelTests: XCTestCase {
 
         model.outputDirectory = chosen
         XCTAssertEqual(resolved(model.expand([tmp])), resolved([defaultOutput, original]))
+        XCTAssertEqual(resolved(model.expand([chosen])), resolved([chosenOutput]),
+                       "a chosen output folder that is dropped itself is restored")
     }
 
     // MARK: - apply (event stream -> UI state)

@@ -367,7 +367,9 @@ final class AppModel: ObservableObject {
 
     func expand(_ urls: [URL]) -> [URL] {
         var found: [URL] = []
-        for url in urls where !isOutputFolder(url) {
+        // A chosen output folder picked on purpose may hold the originals too (TIFF scans saved
+        // as PNGs beside them), so only a default "Restored" folder is left out at the top level.
+        for url in urls where !(outputDirectory == nil && isOutputFolder(url)) {
             if (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
                 let opts: FileManager.DirectoryEnumerationOptions = includeSubfolders
                     ? [.skipsHiddenFiles] : [.skipsHiddenFiles, .skipsSubdirectoryDescendants]
