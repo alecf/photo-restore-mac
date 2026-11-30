@@ -153,8 +153,10 @@ final class AppModel: ObservableObject {
         let base = items.first?.input.deletingLastPathComponent()
             ?? FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask).first
             ?? FileManager.default.homeDirectoryForCurrentUser
-        return base.appendingPathComponent("Restored", isDirectory: true)
+        return base.appendingPathComponent(Self.defaultOutputFolderName, isDirectory: true)
     }
+
+    static let defaultOutputFolderName = "Restored"
 
     /// Push current settings to the coordinator so they apply to whatever restores next.
     func applyCurrentSettings() {
@@ -289,12 +291,15 @@ final class AppModel: ObservableObject {
 
     func expand(_ urls: [URL]) -> [URL] {
         var found: [URL] = []
-        for url in urls {
+        for url in urls where !isOutputFolder(url) {
             if (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
                 let opts: FileManager.DirectoryEnumerationOptions = includeSubfolders
                     ? [.skipsHiddenFiles] : [.skipsHiddenFiles, .skipsSubdirectoryDescendants]
-                if let en = FileManager.default.enumerator(at: url, includingPropertiesForKeys: nil, options: opts) {
-                    for case let f as URL in en where ImageLoading.canDecode(url: f) { found.append(f) }
+                if let en = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.isDirectoryKey], options: opts) {
+                    for case let f as URL in en {
+                        if isOutputFolder(f) { en.skipDescendants() }
+                        else if ImageLoading.canDecode(url: f) { found.append(f) }
+                    }
                 }
             } else if ImageLoading.canDecode(url: url) {
                 found.append(url)
@@ -302,5 +307,15 @@ final class AppModel: ObservableObject {
         }
         let existing = Set(items.map(\.input.standardizedFileURL))
         return found.sorted { $0.path < $1.path }.filter { !existing.contains($0.standardizedFileURL) }
+    }
+
+    /// A folder this app writes restored photos into: re-adding a folder that was restored
+    /// before must not queue its own outputs as new inputs.
+    private func isOutputFolder(_ url: URL) -> Bool {
+        guard (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true else { return false }
+        if let outputDirectory {
+            return url.resolvingSymlinksInPath().path == outputDirectory.resolvingSymlinksInPath().path
+        }
+        return url.lastPathComponent == Self.defaultOutputFolderName
     }
 }

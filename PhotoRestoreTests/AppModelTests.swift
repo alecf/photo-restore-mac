@@ -193,6 +193,30 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(resolved(model.expand([tmp])), resolved([imgB]))
     }
 
+    /// Re-adding a folder that was restored before, or selecting everything in it, leaves its
+    /// earlier outputs out.
+    func testExpandSkipsOutputFolders() throws {
+        let model = AppModel()
+        let tmp = try makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        let restored = tmp.appendingPathComponent("Restored", isDirectory: true)
+        let chosen = tmp.appendingPathComponent("chosen", isDirectory: true)
+        try FileManager.default.createDirectory(at: restored, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: chosen, withIntermediateDirectories: true)
+        let original = tmp.appendingPathComponent("a.png")
+        let defaultOutput = restored.appendingPathComponent("a.png")
+        let chosenOutput = chosen.appendingPathComponent("a.png")
+        for url in [original, defaultOutput, chosenOutput] {
+            try ImageSaving.save(RGBImage(width: 2, height: 2, fill: 1), to: url)
+        }
+
+        XCTAssertEqual(resolved(model.expand([tmp])), resolved([original, chosenOutput]))
+        XCTAssertEqual(resolved(model.expand([original, restored])), resolved([original]))
+
+        model.outputDirectory = chosen
+        XCTAssertEqual(resolved(model.expand([tmp])), resolved([defaultOutput, original]))
+    }
+
     // MARK: - apply (event stream -> UI state)
 
     func testApplyItemStartedSetsProcessingAndSelection() {
