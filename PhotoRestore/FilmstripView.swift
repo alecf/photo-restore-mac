@@ -32,7 +32,7 @@ private struct FilmstripCell: View {
         VStack(spacing: 4) {
             thumb
                 .overlay(alignment: .topLeading) { if hovering { removeButton } }
-                .overlay(alignment: .bottomLeading) { if isDone { redoButton } }
+                .overlay(alignment: .bottomLeading) { if isDone || model.canReRestore(item) { redoButton } }
                 .overlay(alignment: .bottomTrailing) { statusBadge }
             Text(item.input.lastPathComponent)
                 .font(.caption2).lineLimit(1).truncationMode(.middle)

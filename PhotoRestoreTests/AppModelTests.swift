@@ -110,6 +110,16 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(model.canReRestore(item))
     }
 
+    func testFailedAndSkippedCanBeRetriedUnlessInPlace() {
+        let model = AppModel()
+        model.outputDirectory = URL(fileURLWithPath: "/tmp/out")
+        XCTAssertTrue(model.canReRestore(makeItem(status: .failed("boom"))))
+        XCTAssertTrue(model.canReRestore(makeItem(status: .skipped("already restored"))))
+
+        model.outputDirectory = URL(fileURLWithPath: "/tmp")  // output would replace /tmp/a.png
+        XCTAssertFalse(model.canReRestore(makeItem(status: .skipped("would overwrite the original"))))
+    }
+
     // MARK: - move
 
     func testMoveReordersItems() {
