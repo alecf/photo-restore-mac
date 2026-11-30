@@ -146,19 +146,33 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Output settings for the queued photos plus any `pending` ones being added. Photos keep
-    /// their folder layout under the output folder, relative to the deepest folder holding all
-    /// of them, so two photos with the same name in different subfolders get separate outputs.
-    /// By default the output folder is "Restored" inside that common folder. Photos with only
-    /// "/", "/Users" or "/Volumes" in common (say, on two different disks) have no folder of
-    /// their own to write next to, so they go flat into "Restored" beside the first photo.
-    func currentPolicy(pending: [URL] = []) -> OutputPolicy {
-        let inputs = items.map(\.input) + pending
-        let root = Self.commonFolder(of: inputs).flatMap { ["/", "/Users", "/Volumes"].contains($0.path) ? nil : $0 }
-        let base = root ?? inputs.first?.deletingLastPathComponent()
-        return OutputPolicy(outputDirectory: outputDirectory ?? defaultOutputDirectory(in: base),
+    /// Output settings for the queued photos. Photos keep their folder layout under the output
+    /// folder, relative to the deepest folder holding the first photos added, so two photos with
+    /// the same name in different subfolders get separate outputs. By default the output folder
+    /// is "Restored" inside that common folder.
+    func currentPolicy() -> OutputPolicy {
+        let layout = layout ?? Self.layout(for: items.map(\.input))
+        return OutputPolicy(outputDirectory: outputDirectory ?? defaultOutputDirectory(in: layout.base),
                             format: outputFormat, jpegQuality: jpegQuality, overwrite: overwrite,
-                            sourceRoot: root)
+                            sourceRoot: layout.root)
+    }
+
+    /// The folder outputs mirror (`root`) and the one the default output folder goes in
+    /// (`base`). Fixed by the first photos added, so adding more never moves where queued
+    /// photos are saved; reset when the list empties.
+    private var layout: (root: URL?, base: URL?)?
+
+    /// Fixes the output layout from `images` if the list doesn't have one yet.
+    func fixLayout(adding images: [URL]) {
+        if layout == nil { layout = Self.layout(for: items.map(\.input) + images) }
+    }
+
+    /// Photos with only "/", "/Users" or "/Volumes" in common (say, on two different disks)
+    /// have no folder of their own to write next to, so they go flat into "Restored" beside the
+    /// first photo.
+    static func layout(for inputs: [URL]) -> (root: URL?, base: URL?) {
+        let root = commonFolder(of: inputs).flatMap { ["/", "/Users", "/Volumes"].contains($0.path) ? nil : $0 }
+        return (root, root ?? inputs.first?.deletingLastPathComponent())
     }
 
     /// Where the next restored photo will be saved: the chosen folder, or the default.
@@ -229,7 +243,8 @@ final class AppModel: ObservableObject {
         let images = expand(urls)
         guard !images.isEmpty, let coordinator else { return }
         // Check for earlier outputs where these photos will be written, which depends on them.
-        let config = currentConfig(), policy = currentPolicy(pending: images)
+        fixLayout(adding: images)
+        let config = currentConfig(), policy = currentPolicy()
         Task {
             await coordinator.updateSettings(config: config, policy: policy)
             let added = await coordinator.enqueue(images)
@@ -271,6 +286,7 @@ final class AppModel: ObservableObject {
         guard let i = items.firstIndex(where: { $0.id == item.id }),
               items[i].status != .processing else { return }
         items.remove(at: i)
+        if items.isEmpty { layout = nil }
         if selectedID == item.id { selectedID = items.indices.contains(i) ? items[i].id : items.last?.id }
         Task { await coordinator?.remove(id: item.id) }
     }

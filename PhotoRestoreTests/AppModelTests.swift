@@ -160,6 +160,24 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(policy.outputURL(for: b).path, "/scans/Restored/1960s/scan001.png")
     }
 
+    /// Adding photos from another folder later doesn't move where the queued ones are saved;
+    /// emptying the list lets the next photos pick a new place.
+    func testLaterAdditionsKeepTheOutputLayout() {
+        let model = AppModel()
+        let a = makeItem(input: URL(fileURLWithPath: "/scans/1950s/a.png"))
+        let b = makeItem(input: URL(fileURLWithPath: "/scans/1960s/b.png"))
+
+        model.fixLayout(adding: [a.input]); model.items = [a]
+        model.fixLayout(adding: [b.input]); model.items.append(b)
+        let policy = model.currentPolicy()
+        XCTAssertEqual(policy.outputURL(for: a.input).path, "/scans/1950s/Restored/a.png")
+        XCTAssertEqual(policy.outputURL(for: b.input).path, "/scans/1950s/Restored/b.png")
+
+        model.remove(a); model.remove(b)
+        model.fixLayout(adding: [b.input]); model.items = [b]
+        XCTAssertEqual(model.currentPolicy().outputURL(for: b.input).path, "/scans/1960s/Restored/b.png")
+    }
+
     /// Photos sharing only "/Volumes" or "/" don't get an output folder at the disk root.
     func testPhotosOnDifferentDisksGoBesideTheFirstPhoto() {
         let model = AppModel()
