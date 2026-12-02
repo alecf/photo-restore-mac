@@ -18,10 +18,13 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 30
     steps:
+      # Push (tag + appcast commit) over SSH with a write deploy key: the main ruleset requires
+      # PRs and lists "Deploy keys" as its only bypass actor. GitHub Actions can't be a bypass
+      # actor on a user-owned repo, so GITHUB_TOKEN pushes to main are rejected.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
 
       - uses: maxim-lobanov/setup-xcode@v1
         with:
@@ -43,12 +46,16 @@ jobs:
           EOF=$(dd if=/dev/urandom bs=15 count=1 status=none | base64)
           { echo "CHANGELOG<<${EOF}"; echo "${CHANGELOG}"; echo "${EOF}"; } >> "$GITHUB_OUTPUT"
 
-      - name: Verify Sparkle key is configured
+      - name: Verify release secrets are configured
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          RELEASE_DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_KEY }}
         run: |
           if [ -z "$SPARKLE_PRIVATE_KEY" ]; then
             echo "::error::Missing SPARKLE_PRIVATE_KEY secret — see docs/sparkle-setup.md"; exit 1
+          fi
+          if [ -z "$RELEASE_DEPLOY_KEY" ]; then
+            echo "::error::Missing RELEASE_DEPLOY_KEY secret — see docs/sparkle-setup.md"; exit 1
           fi
 
       - name: Generate project
@@ -131,7 +138,3 @@ jobs:
             echo "push attempt ${attempt} failed; retrying"; sleep 5
           done
           echo "::error::failed to push appcast"; exit 1
-
-  # Note: Pages is NOT deployed here. The appcast push above uses GITHUB_TOKEN, which by
-  # design doesn't trigger other workflows — so Deploy Pages reacts to *this workflow
-  # completing* via a workflow_run trigger (see deploy-pages.yml).

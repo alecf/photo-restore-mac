@@ -15,14 +15,16 @@ Releases are automated via GitHub Actions, modeled on the memwatch flow. The app
    - packages a `PhotoRestore-<version>-arm64.dmg`,
    - signs the DMG with the **Sparkle EdDSA** key (`SPARKLE_PRIVATE_KEY` secret),
    - tags `v<version>`, creates the **GitHub Release** with the DMG + changelog,
-   - prepends the release to `site/appcast.xml` and pushes it, which triggers
-     `deploy-pages.yml` to publish the appcast so installed apps see the update.
+   - prepends the release to `site/appcast.xml` and pushes it to `main` with the
+     `RELEASE_DEPLOY_KEY` deploy key, which triggers `deploy-pages.yml` to publish the appcast so
+     installed apps see the update.
 
 ## One-time setup (required before the first release)
 
 See **`docs/sparkle-setup.md`** — generate the Sparkle key pair, pin the public key in
-`project.yml` (`SUPublicEDKey`), set the `SPARKLE_PRIVATE_KEY` repo secret, and enable GitHub
-Pages (Source: GitHub Actions). The release workflow refuses to run until the secret is set.
+`project.yml` (`SUPublicEDKey`), set the `SPARKLE_PRIVATE_KEY` repo secret, add the release
+deploy key (`RELEASE_DEPLOY_KEY`), and enable GitHub Pages (Source: GitHub Actions). The release
+workflow refuses to run until both secrets are set.
 
 ## Local builds (no CI)
 
