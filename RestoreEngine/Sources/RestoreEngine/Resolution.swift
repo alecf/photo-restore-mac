@@ -5,7 +5,7 @@ import Foundation
 /// `resolution.py` (the most correctness-sensitive logic), kept dependency-free.
 public enum Resolution {
 
-    public struct ResolutionError: Error, CustomStringConvertible, Equatable {
+    public struct ResolutionError: UserFacingError, Equatable {
         public let message: String
         public var description: String { message }
     }

@@ -30,12 +30,13 @@ public struct BatchItem: Sendable, Identifiable, Equatable {
 }
 
 /// Events streamed as a batch runs. Preview images are full-size; the UI downsamples + throttles.
-/// `itemFinished` reports the exact `RestoreConfig` the image was restored with, so the UI can
-/// show which settings were active and decide whether a re-restore would change anything.
+/// `itemFinished` reports the exact `RestoreConfig` the image was restored with, and the JPEG
+/// quality it was saved at (nil for a PNG), so the UI can show which settings were active and
+/// decide whether a re-restore would change anything.
 public enum BatchEvent: Sendable {
     case itemStarted(id: UUID)
     case itemPreview(id: UUID, stage: RestorePipeline.Stage, image: RGBImage)
-    case itemFinished(id: UUID, output: URL, config: RestoreConfig)
+    case itemFinished(id: UUID, output: URL, config: RestoreConfig, jpegQuality: Int?)
     case itemFailed(id: UUID, reason: String)
     case itemSkipped(id: UUID, reason: String)
     case batchProgress(completed: Int, total: Int)

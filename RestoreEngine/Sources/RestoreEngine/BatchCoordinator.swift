@@ -10,20 +10,23 @@ import Foundation
 /// finished item reports the exact config it used.
 public actor BatchCoordinator {
     private let engine: any ImageRestoring
-    private let quality: Int
     private var items: [BatchItem] = []
     private var liveConfig = RestoreConfig()
     private var livePolicy: OutputPolicy?
     private var running = false
     private var paused = false
     private var loopTask: Task<Void, Never>?
+    /// The file each item last saved, and its modification date right after the save. A queued
+    /// item may replace an existing output only when it is still that file, untouched since:
+    /// another photo's result, an original, or a retouched copy is never replaced unless
+    /// `overwrite` is on.
+    private var written: [UUID: (url: URL, modified: Date)] = [:]
 
     private let continuation: AsyncStream<BatchEvent>.Continuation
     public nonisolated let events: AsyncStream<BatchEvent>
 
-    public init(engine: any ImageRestoring, quality: Int = 95) {
+    public init(engine: any ImageRestoring) {
         self.engine = engine
-        self.quality = quality
         (self.events, self.continuation) = AsyncStream.makeStream(of: BatchEvent.self)
     }
 
@@ -52,6 +55,7 @@ public actor BatchCoordinator {
     }
 
     /// Re-queue an already-finished/failed/skipped item so it restores again with current settings.
+    /// If it would write to the file it saved last time, untouched since, that file is replaced.
     public func reRestore(id: UUID) {
         guard let i = items.firstIndex(where: { $0.id == id }) else { return }
         if items[i].status == .processing || items[i].status == .queued { return }
@@ -63,6 +67,7 @@ public actor BatchCoordinator {
     public func remove(id: UUID) {
         guard let i = items.firstIndex(where: { $0.id == id }), items[i].status != .processing else { return }
         items.remove(at: i)
+        written[id] = nil
         emitProgress()
     }
 
@@ -75,10 +80,12 @@ public actor BatchCoordinator {
         items = reordered
     }
 
+    /// Starts the run loop, or keeps a pausing one going: after `pause()` the loop runs until the
+    /// current photo finishes, and a `start()` before then cancels the pause.
     public func start() {
+        paused = false
         guard !running else { return }
         running = true
-        paused = false
         loopTask = Task { await self.runLoop() }
     }
 
@@ -100,40 +107,46 @@ public actor BatchCoordinator {
             guard let policy = livePolicy else { break }
             let config = liveConfig
             let input = items[idx].input
+            let id = items[idx].id
 
             // Re-resolve output with current settings; re-check data-safety at run time.
-            let status = resolveStatus(for: input, policy: policy)
+            let status = resolveStatus(for: input, policy: policy, id: id)
             if case .skipped(let r) = status {
                 items[idx].status = status
-                continuation.yield(.itemSkipped(id: items[idx].id, reason: r))
+                continuation.yield(.itemSkipped(id: id, reason: r))
                 emitProgress()
                 continue
             }
             let output = policy.outputURL(for: input)
             items[idx].output = output
             items[idx].status = .processing
-            let id = items[idx].id
             let cont = continuation
             cont.yield(.itemStarted(id: id))
 
             do {
                 try Task.checkCancellation()
+                // Fail fast on an unwritable output folder, before seconds of restoring per photo.
+                try policy.validateWritable()
                 let loaded = try ImageLoading.load(url: input)
                 let result = try await engine.restore(loaded, config: config) { event in
                     if case .preview(let stage, let image) = event {
                         cont.yield(.itemPreview(id: id, stage: stage, image: image))
                     }
                 }
-                try ImageSaving.save(result, to: output, quality: quality)
+                try ImageSaving.save(result, to: output, quality: policy.jpegQuality)
+                written[id] = Self.modificationDate(of: output).map { (output, $0) }
                 setStatus(id: id, .done)
-                cont.yield(.itemFinished(id: id, output: output, config: config))
+                let isJPEG = ["jpg", "jpeg"].contains(output.pathExtension.lowercased())
+                cont.yield(.itemFinished(id: id, output: output, config: config,
+                                         jpegQuality: isJPEG ? policy.jpegQuality : nil))
             } catch is CancellationError {
                 setStatus(id: id, .skipped("cancelled"))
                 cont.yield(.itemSkipped(id: id, reason: "cancelled"))
                 break
             } catch {
-                setStatus(id: id, .failed("\(error)"))
-                cont.yield(.itemFailed(id: id, reason: "\(error)"))
+                let reason = error.localizedDescription
+                setStatus(id: id, .failed(reason))
+                cont.yield(.itemFailed(id: id, reason: reason))
             }
             emitProgress()
         }
@@ -142,10 +155,19 @@ public actor BatchCoordinator {
         }
     }
 
-    private func resolveStatus(for input: URL, policy: OutputPolicy) -> BatchItemStatus {
+    /// `id` names a queued item whose own earlier output, unchanged since, it may replace.
+    private func resolveStatus(for input: URL, policy: OutputPolicy, id: UUID? = nil) -> BatchItemStatus {
         if policy.isInPlace(for: input) { return .skipped("would overwrite the original") }
-        if policy.shouldSkip(for: input) { return .skipped("already restored") }
-        return .queued
+        guard policy.shouldSkip(for: input) else { return .queued }
+        let output = policy.outputURL(for: input)
+        guard let id, let own = written[id], own.url == output else { return .skipped("already restored") }
+        return Self.modificationDate(of: output) == own.modified
+            ? .queued : .skipped("its output was changed since it was restored")
+    }
+
+    /// Read fresh from the file system each time; a `URL`'s cached resource values could go stale.
+    private static func modificationDate(of url: URL) -> Date? {
+        (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
     }
 
     private func setStatus(id: UUID, _ status: BatchItemStatus) {

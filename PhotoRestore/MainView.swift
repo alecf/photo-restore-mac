@@ -6,7 +6,10 @@ import RestoreEngine
 /// modern macOS "drawer") that applies to whatever restores next.
 struct MainView: View {
     @ObservedObject var model: AppModel
+    /// Photos are being dragged over the window, so the viewer shows where they'll go.
+    var isDropTargeted = false
     @State private var showSettings = true
+    @State private var comparePosition: CGFloat = 0.5
 
     private var selected: UIItem? { model.selectedItem }
 
@@ -17,6 +20,7 @@ struct MainView: View {
     var body: some View {
         VStack(spacing: 0) {
             viewer
+                .overlay { if isDropTargeted { DropOutline().padding(8) } }
             Divider()
             FilmstripView(model: model)
                 .frame(height: 132)
@@ -24,9 +28,10 @@ struct MainView: View {
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 Button { model.chooseOutputDirectory() } label: {
-                    Label(outputLabel, systemImage: "folder")
+                    Label(model.effectiveOutputDirectory.lastPathComponent, systemImage: "folder")
+                        .labelStyle(.titleAndIcon)
                 }
-                .help("Choose where restored photos are saved")
+                .help("Saving to \((model.effectiveOutputDirectory.path as NSString).abbreviatingWithTildeInPath). Click to choose another folder.")
             }
             ToolbarItem(placement: .principal) {
                 if model.total > 0 {
@@ -39,6 +44,12 @@ struct MainView: View {
                 }
             }
             ToolbarItemGroup(placement: .primaryAction) {
+                Button { model.choosePhotos() } label: {
+                    Label("Add Photos", systemImage: "plus")
+                }
+                .keyboardShortcut("o")
+                .help("Add photos or folders")
+
                 Button { model.isRunning ? model.pause() : model.start() } label: {
                     Label(model.isRunning ? "Pause" : "Start",
                           systemImage: model.isRunning ? "pause.fill" : "play.fill")
@@ -46,7 +57,7 @@ struct MainView: View {
                 .keyboardShortcut(.space, modifiers: [])
                 .disabled(!hasQueued && !model.isRunning)
 
-                Button { showSettings.toggle() } label: { Image(systemName: "slider.horizontal.3") }
+                Button { showSettings.toggle() } label: { Label("Settings", systemImage: "slider.horizontal.3") }
                     .help("Settings")
             }
         }
@@ -55,11 +66,7 @@ struct MainView: View {
                 .inspectorColumnWidth(min: 280, ideal: 320, max: 380)
         }
         .navigationTitle("Photo Restore")
-    }
-
-    private var outputLabel: String {
-        if let name = model.outputDirectory?.lastPathComponent, !name.isEmpty { return name }
-        return "Output folder"
+        .navigationSubtitle(selected.map(model.displayName) ?? "")
     }
 
     @ViewBuilder private var viewer: some View {
@@ -68,7 +75,8 @@ struct MainView: View {
                 before: model.beforeImage(for: item),
                 after: item.afterPreview,
                 status: item.status,
-                divergences: model.divergences(for: item.appliedConfig)
+                divergences: model.divergences(for: item.appliedConfig),
+                fraction: $comparePosition
             )
             .id(item.id)
             .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -4,7 +4,7 @@ public enum OutputFormat: String, Sendable, CaseIterable, Codable {
     case png, jpeg, keep   // keep = JPEG for JPEG sources, PNG otherwise
 }
 
-public enum OutputError: Error, CustomStringConvertible {
+public enum OutputError: UserFacingError {
     case inPlaceOverwrite(URL)
     case notWritable(URL)
     public var description: String {
@@ -21,14 +21,18 @@ public enum OutputError: Error, CustomStringConvertible {
 public struct OutputPolicy: Sendable, Equatable {
     public var outputDirectory: URL
     public var format: OutputFormat
+    /// 1–100; used for JPEG outputs only.
+    public var jpegQuality: Int
     public var overwrite: Bool
     /// When set (folder mode), the input's path relative to this root is mirrored under the
     /// output directory. Nil (single-file mode) flattens into the output directory.
     public var sourceRoot: URL?
 
-    public init(outputDirectory: URL, format: OutputFormat = .keep, overwrite: Bool = false, sourceRoot: URL? = nil) {
+    public init(outputDirectory: URL, format: OutputFormat = .keep, jpegQuality: Int = 95,
+                overwrite: Bool = false, sourceRoot: URL? = nil) {
         self.outputDirectory = outputDirectory
         self.format = format
+        self.jpegQuality = jpegQuality
         self.overwrite = overwrite
         self.sourceRoot = sourceRoot
     }

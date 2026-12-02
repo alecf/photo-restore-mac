@@ -38,6 +38,12 @@ final class ModelStoreTests: XCTestCase {
         XCTAssertFalse(ready)
     }
 
+    /// The setup screen shows `localizedDescription`; it must be the store's own sentence.
+    func testErrorsReadAsTheirDescription() {
+        XCTAssertEqual(ModelStore.ModelError.diskFull.localizedDescription,
+                       "Not enough disk space to install the models.")
+    }
+
     func testCompiledURLEncodesVersionAndName() async throws {
         let root = try makeTempRoot()
         let store = ModelStore(root: root)

@@ -13,7 +13,7 @@ struct ContentView: View {
             } else if model.items.isEmpty {
                 EmptyDropView(model: model, isTargeted: isTargeted)
             } else {
-                MainView(model: model)
+                MainView(model: model, isDropTargeted: isTargeted)
             }
         }
         .frame(minWidth: 860, minHeight: 580)
@@ -22,6 +22,15 @@ struct ContentView: View {
             model.add(urls: urls)
             return true
         } isTargeted: { isTargeted = $0 }
+    }
+}
+
+/// Dashed outline marking where dropped photos will be added, while a drag is over it.
+struct DropOutline: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [8, 6]))
+            .allowsHitTesting(false)
     }
 }
 
@@ -86,7 +95,9 @@ struct EmptyDropView: View {
             Text("Drag a photo or folder here").font(.title2.weight(.medium))
             Text("Old scans, faded prints, low-res photos — dropped in, restored out.")
                 .font(.callout).foregroundStyle(.secondary)
-            Button("Choose Photos…") { pick() }.controlSize(.large)
+            Button("Choose Photos…") { model.choosePhotos() }
+                .controlSize(.large)
+                .keyboardShortcut("o")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(
@@ -95,15 +106,6 @@ struct EmptyDropView: View {
                               style: StrokeStyle(lineWidth: 2, dash: [8, 6]))
                 .padding(24)
         )
-    }
-
-    private func pick() {
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = true
-        panel.canChooseDirectories = true
-        panel.allowsMultipleSelection = true
-        panel.allowedContentTypes = [.image, .folder]
-        if panel.runModal() == .OK { model.add(urls: panel.urls) }
     }
 }
 

@@ -1,38 +1,81 @@
 import SwiftUI
 import RestoreEngine
+import UniformTypeIdentifiers
 
 /// Horizontal tray of every queued image with a status badge — peruse a 100+ batch while the
-/// viewer shows one before/after at a time. Click to select, drag to reorder, hover to remove,
-/// and re-restore a done photo with the current settings.
+/// viewer shows one before/after at a time. Click to select (then ← → to step through and
+/// Delete to remove), drag to reorder, hover to remove, re-restore a done photo with the
+/// current settings, and right-click for the same actions plus Show in Finder.
 struct FilmstripView: View {
     @ObservedObject var model: AppModel
+    @FocusState private var focused: Bool
+    @State private var isDropTargeted = false
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: true) {
-            LazyHStack(spacing: 10) {
-                ForEach(model.items) { item in
-                    FilmstripCell(model: model, item: item)
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: true) {
+                LazyHStack(spacing: 10) {
+                    ForEach(model.items) { item in
+                        FilmstripCell(model: model, item: item) { focused = true }
+                            .id(item.id)
+                    }
                 }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 12)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 12)
+            .dropDestination(for: URL.self) { urls, _ in
+                model.add(urls: urls)
+                return !urls.isEmpty
+            } isTargeted: { isDropTargeted = $0 }
+            .overlay { if isDropTargeted { DropOutline().padding(4) } }
+            .onChange(of: model.selectedID) { _, id in
+                if let id { withAnimation { proxy.scrollTo(id) } }
+            }
         }
+        .focusable()
+        .focused($focused)
+        .focusEffectDisabled()
+        .onMoveCommand { direction in
+            switch direction {
+            case .left: model.selectAdjacent(-1)
+            case .right: model.selectAdjacent(1)
+            default: break
+            }
+        }
+        .onDeleteCommand { if let item = model.selectedItem { model.remove(item) } }
     }
+}
+
+/// A filmstrip photo being dragged to a new position. Its own type rather than a string: a
+/// cell that accepted strings also swallowed photos dragged in from Finder, so they were never
+/// added.
+private struct FilmstripPhotoDrag: Codable, Transferable {
+    let id: UUID
+    static var transferRepresentation: some TransferRepresentation {
+        CodableRepresentation(contentType: .filmstripPhoto)
+    }
+}
+
+private extension UTType {
+    static let filmstripPhoto = UTType(exportedAs: "com.alecf.PhotoRestore.filmstrip-photo")
 }
 
 private struct FilmstripCell: View {
     @ObservedObject var model: AppModel
     let item: UIItem
+    /// Called when the cell is clicked, so the filmstrip takes keyboard focus.
+    let onSelect: () -> Void
     @State private var hovering = false
 
     private var selected: Bool { item.id == model.selectedID }
     private var isDone: Bool { if case .done = item.status { return true }; return false }
+    private var isProcessing: Bool { item.status == .processing }
 
     var body: some View {
         VStack(spacing: 4) {
             thumb
-                .overlay(alignment: .topLeading) { if hovering { removeButton } }
-                .overlay(alignment: .bottomLeading) { if isDone { redoButton } }
+                .overlay(alignment: .topLeading) { if hovering && !isProcessing { removeButton } }
+                .overlay(alignment: .bottomLeading) { if isDone || model.canReRestore(item) { redoButton } }
                 .overlay(alignment: .bottomTrailing) { statusBadge }
             Text(item.input.lastPathComponent)
                 .font(.caption2).lineLimit(1).truncationMode(.middle)
@@ -40,13 +83,37 @@ private struct FilmstripCell: View {
                 .foregroundStyle(selected ? .primary : .secondary)
         }
         .onHover { hovering = $0 }
-        .onTapGesture { model.selectedID = item.id }
-        .draggable(item.id.uuidString) { dragPreview }
-        .dropDestination(for: String.self) { ids, _ in
-            if let s = ids.first, let uid = UUID(uuidString: s) { model.move(id: uid, before: item.id) }
+        .onTapGesture { model.selectedID = item.id; onSelect() }
+        .draggable(FilmstripPhotoDrag(id: item.id)) { dragPreview }
+        .dropDestination(for: FilmstripPhotoDrag.self) { drags, location in
+            guard let drag = drags.first else { return false }
+            // The right half of a photo means "after it", so a photo can be moved to the end.
+            let before = location.x < 42 ? item.id : model.id(after: item.id)
+            model.move(id: drag.id, before: before)
             return true
         }
+        .contextMenu { actions }
+        // One element per photo for VoiceOver; the hover buttons are reachable as its actions.
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(item.input.lastPathComponent), \(item.status.label)")
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { model.selectedID = item.id; onSelect() }
+        .accessibilityActions { actions }
+    }
+
+    @ViewBuilder private var actions: some View {
+        if let output = item.output {
+            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([output]) }
+        }
+        Button("Show Original in Finder") { NSWorkspace.shared.activateFileViewerSelecting([item.input]) }
+        if model.canReRestore(item) {
+            Divider()
+            Button("Restore Again") { model.reRestore(item) }
+        }
+        if !isProcessing {
+            Divider()
+            Button("Remove from List") { model.remove(item) }
+        }
     }
 
     private var thumb: some View {

@@ -6,6 +6,7 @@ import RestoreEngine
 /// restores next (and enable per-photo "redo" when they diverge from a photo's last result).
 struct SettingsView: View {
     @ObservedObject var model: AppModel
+    @State private var showAdvanced = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -14,14 +15,16 @@ struct SettingsView: View {
                     Picker("Size", selection: $model.sizeChoice) {
                         ForEach(AppModel.SizeChoice.allCases) { Text($0.rawValue).tag($0) }
                     }
-                    .pickerStyle(.segmented)
                     if model.sizeChoice == .custom {
-                        HStack {
-                            TextField("Width", text: $model.customWidth).frame(width: 80)
-                            Text("×").foregroundStyle(.secondary)
-                            TextField("Height", text: $model.customHeight).frame(width: 80)
-                            Text("fit inside (aspect preserved; leave one blank)")
-                                .font(.caption).foregroundStyle(.secondary)
+                        LabeledContent {
+                            HStack(spacing: 6) {
+                                dimensionField("Width", text: $model.customWidth)
+                                Text("×").foregroundStyle(.secondary)
+                                dimensionField("Height", text: $model.customHeight)
+                            }
+                        } label: {
+                            Text("Fit inside")
+                            Text("Keeps the aspect ratio. Either can be blank.")
                         }
                     }
                 }
@@ -43,7 +46,7 @@ struct SettingsView: View {
                     }
                 }
 
-                DisclosureGroup("Advanced") {
+                Section(isExpanded: $showAdvanced) {
                     if model.faceEnabled {
                         Toggle("Match original color (B&W / sepia safe)", isOn: $model.matchColor)
                         Toggle("Match film grain", isOn: $model.matchGrain)
@@ -60,9 +63,28 @@ struct SettingsView: View {
                     }
                     Toggle("Overwrite existing outputs", isOn: $model.overwrite)
                     Toggle("Include subfolders", isOn: $model.includeSubfolders)
+                } header: {
+                    // The whole header toggles, not just the chevron.
+                    Text("Advanced")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                        .onTapGesture { withAnimation { showAdvanced.toggle() } }
                 }
             }
             .formStyle(.grouped)
         }
+    }
+
+    /// A pixel-count field: shows its name until filled in, and accepts digits only.
+    private func dimensionField(_ title: String, text: Binding<String>) -> some View {
+        TextField(title, text: text, prompt: Text(title))
+            .labelsHidden()
+            .textFieldStyle(.roundedBorder)
+            .multilineTextAlignment(.trailing)
+            .frame(width: 64)
+            .onChange(of: text.wrappedValue) { _, new in
+                let digits = new.filter { $0.isASCII && $0.isNumber }
+                if digits != new { text.wrappedValue = digits }
+            }
     }
 }

@@ -16,10 +16,12 @@ public struct LoadedImage: Sendable {
     public let sourceUTType: String?
 }
 
-public enum ImageLoadingError: Error, CustomStringConvertible {
+public enum ImageLoadingError: UserFacingError {
+    case missing(URL)
     case cannotDecode(URL)
     public var description: String {
         switch self {
+        case .missing(let url): return "file not found: \(url.lastPathComponent)"
         case .cannotDecode(let url): return "could not decode image: \(url.lastPathComponent)"
         }
     }
@@ -40,6 +42,7 @@ public enum ImageLoading {
     }
 
     public static func load(url: URL) throws -> LoadedImage {
+        guard FileManager.default.fileExists(atPath: url.path) else { throw ImageLoadingError.missing(url) }
         guard
             let src = CGImageSourceCreateWithURL(url as CFURL, nil),
             let cg = CGImageSourceCreateImageAtIndex(src, 0, [kCGImageSourceShouldCacheImmediately: false] as CFDictionary)

@@ -10,7 +10,7 @@ public protocol TileUpscaler: Sendable {
     func upscale(tile: RGBImage) throws -> RGBImage
 }
 
-public enum UpscalerError: Error, CustomStringConvertible {
+public enum UpscalerError: UserFacingError {
     case pixelBufferCreationFailed
     case predictionFailed(String)
     case badOutput

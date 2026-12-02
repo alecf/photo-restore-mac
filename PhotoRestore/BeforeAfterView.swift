@@ -10,7 +10,9 @@ struct BeforeAfterView: View {
     let status: BatchItemStatus
     var divergences: [String] = []
 
-    @State private var fraction: CGFloat = 0.5
+    /// Divider position, 0 (all after) to 1 (all before). Owned by the caller so it stays put
+    /// when switching photos.
+    @Binding var fraction: CGFloat
 
     var body: some View {
         VStack(spacing: 0) {
@@ -33,9 +35,10 @@ struct BeforeAfterView: View {
                         fit(before).opacity(0.6)
                         statusOverlay
                     } else {
-                        ProgressView()
+                        statusOverlay
                     }
                 }
+                .frame(width: geo.size.width, height: geo.size.height)
                 .contentShape(Rectangle())
                 .gesture(
                     DragGesture(minimumDistance: 0).onChanged { v in
