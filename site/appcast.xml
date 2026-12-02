@@ -5,6 +5,47 @@
     <description>Updates for Photo Restore</description>
     <language>en</language>
     <item>
+      <title>Version 0.1.3</title>
+      <pubDate>Wed, 02 Dec 2026 01:05:28 GMT</pubDate>
+      <sparkle:version>0.1.3</sparkle:version>
+      <sparkle:shortVersionString>0.1.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[
+## Bug Fixes
+
+- bound before/after slider to photo bounds, not window (#1)
+- run GFPGAN on CPU+GPU, not the Neural Engine (#8)
+
+## Build
+
+- require macOS 26 (#13)
+- restore jakubkrehel/skills agent skills on session start (#14)
+
+## CI
+
+- report test coverage on pull requests (#3)
+- build and publish models on Linux, verify on macOS only on PRs (#10)
+- generate release notes from unreleased commits (#12)
+
+## Documentation
+
+- flesh out the GitHub Pages landing page (#4)
+- update Gatekeeper steps for macOS 15+ (#5)
+- make the Gatekeeper first-launch steps current everywhere (#6)
+- add app screenshots to the README and landing page (#7)
+- show face restoration working in the screenshots (#11)
+
+## Performance
+
+- run GFPGAN on the Neural Engine and publish models from CI (#9)
+
+## Testing
+
+- expand RestoreEngine coverage and add a PhotoRestore unit test target (#2)
+      ]]></description>
+      <enclosure url="https://github.com/alecf/photo-restore-mac/releases/download/v0.1.3/PhotoRestore-0.1.3-arm64.dmg" type="application/octet-stream" sparkle:edSignature="et52F/7xEYNfiTrOgV6sLuGmqyrXT0M9Li6a9dfiyh6FJF9bF74DDBZMjiPDmjH8I247eCj7k9BcUwVJJ8rjDw==" length="1635629" />
+    </item>
+    <item>
       <title>Version 0.1.2</title>
       <pubDate>Mon, 01 Jun 2026 23:57:54 GMT</pubDate>
       <sparkle:version>0.1.2</sparkle:version>
