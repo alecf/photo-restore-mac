@@ -4,7 +4,7 @@ The app ships with Sparkle for in-app auto-updates. Releases (DMGs) are signed w
 key; the app verifies them against the public key pinned in `Info.plist`. You generate the key
 pair once.
 
-This is the only manual step in the release pipeline — everything else (build, DMG, GitHub
+These are the only manual steps in the release pipeline — everything else (build, DMG, GitHub
 Release, appcast publish, Pages deploy) is automated in `.github/workflows/release.yml`.
 
 ## 1. Generate the key pair (once, on your Mac)
@@ -44,6 +44,21 @@ secret is set.
 Settings → Pages → Build and deployment → Source: **GitHub Actions**. The `Deploy Pages` workflow
 publishes `site/` (the appcast + a download page) to
 `https://alecf.github.io/photo-restore-mac/`, which is the `SUFeedURL` the app checks.
+
+## 5. Let the release workflow push to `main`
+
+The `main` ruleset requires pull requests, so the workflow can't push the appcast commit with
+`GITHUB_TOKEN`, and GitHub Actions can't be a ruleset bypass actor on a user-owned repo. It pushes
+with a write deploy key instead:
+
+```sh
+ssh-keygen -q -t ed25519 -N '' -C 'photo-restore release (appcast push)' -f release_key
+gh repo deploy-key add release_key.pub --allow-write --title "Release workflow (appcast push)"
+gh secret set RELEASE_DEPLOY_KEY < release_key
+rm release_key release_key.pub
+```
+
+Then add **Deploy keys** as a bypass actor on the `main` ruleset (Settings → Rules).
 
 ## Notes
 - The DMG is **ad-hoc signed** (no paid Apple Developer account). Gatekeeper blocks the first
