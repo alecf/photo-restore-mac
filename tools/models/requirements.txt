@@ -2,4 +2,4 @@
 coremltools==9.0
 numpy==2.5.4
 pillow==13.0.0
-gdown==6.5.1
+gdown==6.5.2
