@@ -89,7 +89,12 @@ jobs:
             lcov-main-
 
       - name: Report coverage on PR
-        if: github.event_name == 'pull_request'
+        # Fork and Dependabot runs get a read-only token, so posting the comment would fail the job.
+        # Skipped on every Dependabot-opened PR, even after a maintainer pushes to it.
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.user.login != 'dependabot[bot]'
         uses: romeovs/lcov-reporter-action@v0.4.0
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
