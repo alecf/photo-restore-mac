@@ -20,7 +20,9 @@ Every PR MUST get a code review before it is opened or marked ready for review:
 - After fixing, run `/code-review` again in a new subagent, and repeat until it reports nothing
   left to fix.
 - Do this again for any later commits pushed to the PR.
-- Bot PRs (Dependabot) are opened without a review: run it before merging one instead.
+- Bot PRs (Dependabot) are opened without a review: run it before merging one instead. Changes the
+  bump needs in order to work (a model rebuild, a pin fix, renamed action inputs) go on the bot's
+  branch and get the full review loop above; other fixes go in a follow-up PR.
 
 ## Landing page (`site/index.html`)
 
@@ -58,7 +60,7 @@ pins, and the app rejects any file whose SHA-256 doesn't match.
 **Changes that need a model rebuild.** Anything that changes the bytes of a model file:
 - `tools/models/rewrite_gfpgan_ane.py`, its pinned scale factors
   (`tools/models/gfpgan_ane_scales.json`, regenerated with `--calibrate`), or
-  `tools/models/requirements.txt`.
+  `tools/models/requirements.txt` when the built files stop matching the pins (see below).
 - An upstream model in `tools/models/manifest.json`, or adding or removing a model.
 
 For these, in the same PR:
@@ -80,6 +82,18 @@ FaceRestorerIntegrationTests` in `RestoreEngine/` on Apple Silicon with the new 
 
 After merge, the Models run on `main` publishes the new release. Until it succeeds, new downloads
 get a 404, so don't start an app release before then.
+
+**Bumps to `tools/models/requirements.txt`** (usually from Dependabot) are a rebuild only if they
+change the bytes. Read the PR's Models run:
+- "Check built files against pins" fails: the bytes changed. Push the rebuild steps above onto the
+  branch by hand, the Apple Silicon test run included, and retitle the PR `build(models): ...` so
+  the changelog lists it (Dependabot stops rebasing a PR once someone else commits to it).
+- It passes: no new tag is needed. Still wait for the `verify` job before merging (see above).
+  For a `gdown` bump, check the "Download original models" log of the PR's first `verify` run:
+  the Linux `build` job may hit the original-models cache and download nothing.
+- "Download original models" or "Build GFPGAN-ANE.mlmodel" fails: read its log. A dependency
+  install error means the new version doesn't work with the other pins (close the PR, or fix the
+  pins on its branch); a download error is a `gdown` or Google Drive problem.
 
 **Changes that don't.** Swift-side changes to how the app uses a model, such as compute units,
 pre- or post-processing, or which output it reads, leave the files alone. No new tag is needed.

@@ -1,0 +1,45 @@
+# Dependabot version updates. Weekly, with minor and patch updates grouped and a 7-day cooldown
+# before a new release is proposed. The chore(deps) prefix keeps PR titles Conventional Commits
+# and keeps bumps out of the release notes (cliff.toml skips chore).
+#
+# Not covered: Sparkle, the app's only Swift package dependency, is declared in project.yml
+# (XcodeGen), which Dependabot can't read, and no Package.resolved is committed.
+# RestoreEngine/Package.swift has no external dependencies.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      github-actions-minor-patch:
+        update-types: [minor, patch]
+
+  # These pins set the bytes of the rewritten GFPGAN model; see "Dependabot bumps" under Models in
+  # AGENTS.md. coremltools, numpy and pillow are used by the rewrite and must work together, so
+  # they move in one PR of their own (any update type); the rest are grouped as minor and patch.
+  - package-ecosystem: pip
+    directory: /tools/models
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      model-build:
+        patterns: [coremltools, numpy, pillow]
+      # Needs Dependabot security updates turned on in the repository settings.
+      model-build-security:
+        applies-to: security-updates
+        patterns: [coremltools, numpy, pillow]
+      pip-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+        exclude-patterns: [coremltools, numpy, pillow]
