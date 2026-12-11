@@ -1,5 +1,7 @@
 # Agent Instructions
 
+This file is the one home for agent rules. `CLAUDE.md` only imports it; put new rules here.
+
 ## Pull Requests
 
 - PR titles MUST follow the [Conventional Commits](https://www.conventionalcommits.org/) spec:
@@ -7,13 +9,18 @@
   - Common types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`.
   - Use the imperative mood and keep the description concise (e.g. `fix: clamp slider to photo bounds`).
   - Add a scope when it clarifies the area touched (e.g. `fix(slider): ...`).
-- Every PR MUST get a code review before it is opened or marked ready for review:
-  - Run `/code-review` in a subagent so it reviews the diff with a fresh context, not the one that
-    wrote the change.
-  - Fix every issue it recommends, or say in the PR description why one doesn't apply.
-  - After fixing, run `/code-review` again in a new subagent, and repeat until it reports nothing
-    left to fix.
-  - Do this again for any later commits pushed to the PR.
+
+## Code review
+
+Every PR MUST get a code review before it is opened or marked ready for review:
+
+- Run `/code-review` in a fresh subagent so it reviews the diff with a fresh context, not the one
+  that wrote the change.
+- Fix every issue it recommends, or say in the PR description why one doesn't apply.
+- After fixing, run `/code-review` again in a new subagent, and repeat until it reports nothing
+  left to fix.
+- Do this again for any later commits pushed to the PR.
+- Bot PRs (Dependabot) are opened without a review: run it before merging one instead.
 
 ## Landing page (`site/index.html`)
 
