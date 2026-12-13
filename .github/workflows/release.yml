@@ -21,7 +21,7 @@ jobs:
       # Push (tag + appcast commit) over SSH with a write deploy key: the main ruleset requires
       # PRs and lists "Deploy keys" as its only bypass actor. GitHub Actions can't be a bypass
       # actor on a user-owned repo, so GITHUB_TOKEN pushes to main are rejected.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
