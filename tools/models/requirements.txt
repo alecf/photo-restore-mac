@@ -4,6 +4,8 @@ coremltools==9.0
 numpy==2.5.5
 pillow==13.0.0
 gdown==6.5.2
+# Serializes the model files (coremltools' dependency, unpinned there).
+protobuf==7.37.0
 # convert_face_parsing.py traces the PyTorch model. CPU-only wheels by URL: PyPI's Linux torch
 # pulls in ~3 GB of CUDA libraries. 2.7.0 is the newest torch coremltools 9.0 supports
 # (_TORCH_MAX_VERSION); move these with coremltools.
