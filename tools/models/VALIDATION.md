@@ -12,7 +12,7 @@ from `inputs/77ishIMG_1210.jpeg`.
 |---|---|---|---|---|---|
 | Real-ESRGAN x4plus | Image 512 → 2048 | **0.9978** | 56.0 dB | ≥0.98 (deterministic) | ✅ PASS |
 | GFPGAN v1.4 | Image 512 → 512 | 0.8336 | 26.6 dB | ≥0.80 (generative) | ✅ PASS (visually confirmed) |
-| Face-parsing (BiSeNet) | Image 512 → class map | n/a (sanity) | — | shape + ≥3 classes | ✅ PASS |
+| Face-parsing (BiSeNet, replaced in `models-v3`) | Image 512 → class map | n/a (sanity) | — | shape + ≥3 classes | ✅ PASS |
 
 ## Why GFPGAN uses a looser gate
 GFPGAN is **generative** — a StyleGAN decoder regenerates the face from a learned prior, so two
@@ -110,8 +110,9 @@ So the app runs the parser on the CPU and GPU (`CoreMLFaceParser`). The ML Progr
 the macOS 15 opset: coremltools 9.0's macOS 26 opset gives a model that Core ML on macOS 27 can't
 load (error -14).
 
-Every build checks the face mask against PyTorch's on the calibration faces, on the CPU and the
-GPU, with a 0.99 IoU gate:
+The script checks the face mask against PyTorch's on the calibration faces, on the CPU and the
+GPU, with a 0.99 IoU gate, unless run with `--no-verify` (as the Linux build job does; the PR's
+macOS `verify` job runs the check):
 
 ```
 uv run --python 3.12 --with-requirements tools/models/requirements.txt \

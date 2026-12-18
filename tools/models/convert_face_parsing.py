@@ -82,6 +82,7 @@ def fetch_sources() -> Path:
             path.write_bytes(data)
         got = sha256(path.read_bytes())
         if got != digest:
+            path.unlink()  # so the next run fetches it again
             sys.exit(f"{rel}: sha256 {got} != pinned {digest}")
     # Upstream's models/__init__.py also imports BiSeNet; an empty one keeps the import to SegFormer.
     (root / "models" / "__init__.py").write_text("")
@@ -238,6 +239,12 @@ def main() -> int:
     ap.add_argument("--out", default=str(CACHE / "FaceParsing.mlpkgz"))
     ap.add_argument("--no-verify", action="store_true")
     args = ap.parse_args()
+    if sys.platform != "darwin" and not args.no_verify:
+        print("verifying runs the model, which needs macOS: use --no-verify to only build", file=sys.stderr)
+        return 1
+    if not args.no_verify and not CALIBRATION:
+        print("no calibration images in tools/models/calibration/", file=sys.stderr)
+        return 1
 
     if not WEIGHTS.exists():
         sys.exit(f"missing {WEIGHTS}: run tools/models/download.py first")
