@@ -3,7 +3,7 @@
 Google Drive (`drive_id`, via gdown, which handles the large-file confirmation interstitial) and
 files at a plain `url`. Verify their size, and record SHA-256 back into the manifest.
 
-Run with uv:  uv run --with-requirements tools/models/requirements.txt python tools/models/download.py
+Run with uv:  uv run --python 3.12 --with-requirements tools/models/requirements.txt python tools/models/download.py
 With --strict (CI), a SHA-256 that differs from the manifest is an error instead of an update.
 """
 from __future__ import annotations

@@ -52,7 +52,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
@@ -130,7 +130,7 @@ jobs:
           curl -fsSL "https://raw.githubusercontent.com/yakhyo/face-parsing/$FACE_PARSING_COMMIT/LICENSE" \
             -o tools/models/cache/face-parsing-LICENSE.txt
           # The face-parsing weights start from NVIDIA's MiT weights; their license must ship with them.
-          curl -fsSL https://raw.githubusercontent.com/NVlabs/SegFormer/master/LICENSE \
+          curl -fsSL https://raw.githubusercontent.com/NVlabs/SegFormer/65fa8cfa9b52b6ee7e8897a98705abf8570f9e32/LICENSE \
             -o tools/models/cache/SegFormer-NVIDIA-LICENSE.txt
           cat > notes.md <<EOF
           Core ML models for Photo Restore, downloaded by the app on first launch. Built by the

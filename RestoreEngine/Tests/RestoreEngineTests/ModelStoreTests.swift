@@ -169,19 +169,13 @@ final class ModelStoreTests: XCTestCase {
         } catch {}
     }
 
-    /// The archive must hold `<name>.mlpackage`, matching its own file name.
+    /// The archive must hold `<name>.mlpackage`, matching its own file name: a valid model
+    /// under another name is rejected.
     func testCompileRejectsArchiveWithWrongPackageName() async throws {
-        let root = try makeTempRoot()
-        let package = root.appendingPathComponent("Other.mlpackage", isDirectory: true)
-        try FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
-        try Data("{}".utf8).write(to: package.appendingPathComponent("Manifest.json"))
-        let archive = root.appendingPathComponent("t.mlpkgz")
-        let ditto = Process()
-        ditto.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
-        ditto.arguments = ["-c", "-k", "--keepParent", package.path, archive.path]
-        try ditto.run()
-        ditto.waitUntilExit()
-        XCTAssertEqual(ditto.terminationStatus, 0)
+        let fixture = try XCTUnwrap(Bundle.module.url(forResource: "AddOne", withExtension: "mlpkgz",
+                                                      subdirectory: "Fixtures"))
+        let archive = try makeTempRoot().appendingPathComponent("t.mlpkgz")
+        try FileManager.default.copyItem(at: fixture, to: archive)
         do {
             _ = try await ModelStore.compileModel(at: archive)
             XCTFail("expected an archive without t.mlpackage to throw")

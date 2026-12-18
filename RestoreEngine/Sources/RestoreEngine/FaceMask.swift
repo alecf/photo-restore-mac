@@ -6,7 +6,7 @@ import Foundation
 public enum FaceMask {
 
     /// CelebAMask-HQ classes that count as "face" (skin + features; excludes
-    /// background 0, neck 14/15, cloth 16, hair 17, hat 18 so we don't paste over them).
+    /// background 0, neck 14, necklace 15, cloth 16, hair 17, hat 18 so we don't paste over them).
     /// tools/models/convert_face_parsing.py checks the model on these classes (FACE_CLASSES).
     static let faceClasses: Set<Int32> = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13]
 
