@@ -25,4 +25,4 @@ SOFTWARE.
 The Core ML models the app downloads at runtime carry their own upstream licenses:
   - Real-ESRGAN x4plus — BSD 3-Clause (https://github.com/xinntao/Real-ESRGAN)
   - GFPGAN v1.4 — Apache-2.0 (https://github.com/TencentARC/GFPGAN)
-  - BiSeNet face-parsing — MIT (https://github.com/zllrunning/face-parsing.PyTorch)
+  - SegFormer-B2 face-parsing — MIT (https://github.com/yakhyo/face-parsing)

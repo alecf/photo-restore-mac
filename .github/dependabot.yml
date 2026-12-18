@@ -20,9 +20,11 @@ updates:
       github-actions-minor-patch:
         update-types: [minor, patch]
 
-  # These pins set the bytes of the rewritten GFPGAN model; see "Dependabot bumps" under Models in
-  # AGENTS.md. coremltools, numpy and pillow are used by the rewrite and must work together, so
-  # they move in one PR of their own (any update type); the rest are grouped as minor and patch.
+  # These pins set the bytes of the built GFPGAN and face-parsing models; see "Bumps to
+  # tools/models/requirements.txt" under Models in AGENTS.md. coremltools, numpy and pillow are
+  # used by both builds and must work together, so they move in one PR of their own (any update
+  # type); the rest are grouped as minor and patch. torch and torchvision are pinned by wheel URL,
+  # which Dependabot leaves alone.
   - package-ecosystem: pip
     directory: /tools/models
     schedule:

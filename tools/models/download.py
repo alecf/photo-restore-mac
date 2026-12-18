@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Download the pre-converted Core ML model artifacts listed in manifest.json from
-Google Drive (handling the large-file confirmation interstitial via gdown), verify
-their size, and record SHA-256 back into the manifest.
+"""Download the model build inputs listed in manifest.json: pre-converted Core ML files from
+Google Drive (`drive_id`, via gdown, which handles the large-file confirmation interstitial) and
+files at a plain `url`. Verify their size, and record SHA-256 back into the manifest.
 
-Run with uv:  uv run --with gdown python tools/models/download.py
+Run with uv:  uv run --with-requirements tools/models/requirements.txt python tools/models/download.py
 With --strict (CI), a SHA-256 that differs from the manifest is an error instead of an update.
 """
 from __future__ import annotations
@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
+import urllib.request
 from pathlib import Path
 
 import gdown
@@ -40,9 +41,14 @@ def main() -> int:
         if dest.exists() and dest.stat().st_size >= expected:
             print(f"[cached] {model['name']} -> {dest} ({dest.stat().st_size/1e6:.1f} MB)")
         else:
-            url = f"https://drive.google.com/uc?id={model['drive_id']}"
-            print(f"[download] {model['name']} <- {url}")
-            gdown.download(url, str(dest), quiet=False)
+            if "drive_id" in model:
+                url = f"https://drive.google.com/uc?id={model['drive_id']}"
+                print(f"[download] {model['name']} <- {url}")
+                gdown.download(url, str(dest), quiet=False)
+            else:
+                url = model["url"]
+                print(f"[download] {model['name']} <- {url}")
+                urllib.request.urlretrieve(url, dest)
             if not dest.exists() or dest.stat().st_size < expected:
                 size = dest.stat().st_size if dest.exists() else 0
                 print(f"  ERROR: {model['name']} too small ({size} bytes) — Drive interstitial?")

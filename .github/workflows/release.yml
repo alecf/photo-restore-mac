@@ -15,7 +15,8 @@ concurrency:
 
 jobs:
   release:
-    runs-on: macos-26
+    # GitHub names its macOS 27 image after its Xcode: xcode-27 runs macOS 27 with Xcode 27.
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       # Push (tag + appcast commit) over SSH with a write deploy key: the main ruleset requires

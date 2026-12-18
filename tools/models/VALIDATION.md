@@ -35,6 +35,7 @@ fallback is converting the *same* `GFPGANv1.4.pth` via the clean arch (`tools/co
 The adopted face-parsing model is BiSeNet (`zllrunning/face-parsing.PyTorch`), a *different* model
 from facexlib's internal parsenet. It yields a 19-class face mask suitable for feathered paste-back
 (U6); it won't reproduce facexlib's exact mask, which is fine for the paste-back's purpose.
+(Replaced by SegFormer-B2 in `models-v3`; see "Face parsing: SegFormer-B2" below.)
 
 ## Reproduce
 ```
@@ -44,7 +45,7 @@ uv run --with gdown python tools/models/download.py
 uv run --with coremltools,pillow,numpy,scikit-image python tools/models/validate.py
 ```
 Models live (gitignored) in `tools/models/cache/`; they're re-hosted with pinned SHA-256s on the
-`models-v2` GitHub release (see `HOSTING.md`).
+GitHub release `ModelRegistry.baseURL` names (see `HOSTING.md`).
 
 ## GFPGAN on the Neural Engine (2026-11-04)
 
@@ -76,4 +77,43 @@ and needs the model files, so it runs locally, not in CI. Run it after any chang
 ```
 uv run --python 3.12 --with-requirements tools/models/requirements.txt \
     python tools/models/rewrite_gfpgan_ane.py
+```
+
+## Face parsing: SegFormer-B2 (2026-12-16)
+
+The pipeline parses the original, still-degraded face crop, so the parser has to find faces in
+blurry, low-contrast scans. If it returns an empty mask, the restored face is never pasted back.
+
+Every candidate ran on 31 facexlib-aligned faces from 11 old photos (public-domain portraits, a
+1920s family group, a 1930s group with small, soft faces, and the test fixtures):
+
+| Model | Result |
+|---|---|
+| BiSeNet (zllrunning, `models-v2`) | Empty mask on 4 blurry, low-contrast faces |
+| yakhyo ResNet18 v2 / ResNet34 v2 | Empty masks on the same 4; ResNet18 also loses large parts of the face on 3 faces the old model handles |
+| yakhyo SegFormer-B0 / B1 | Blotchy masks that spill onto hair and clothing |
+| yakhyo SegFormer-B2 | A usable mask on 3 of those 4 faces and a partial one on the fourth; as good as the others on clean faces |
+
+`convert_face_parsing.py` converts SegFormer-B2 to an ML Program with fp16 weights and compute.
+Its class map matches PyTorch's (fp32): worst face-mask IoU 0.996 over the 31 faces on the
+GPU. Median time per face on an M-series Mac:
+
+| Build | Time per face |
+|---|---|
+| BiSeNet `.mlmodel` (`.all`) | 21 ms |
+| SegFormer-B2 neural-network `.mlmodel` | 236 ms |
+| SegFormer-B2 ML Program, `.cpuAndGPU` (shipped) | 44 ms |
+| SegFormer-B2 ML Program, `.all` | 58 ms (p90 174 ms) |
+| SegFormer-B2 ML Program, `.cpuAndNeuralEngine` | ~1.2 s |
+
+So the app runs the parser on the CPU and GPU (`CoreMLFaceParser`). The ML Program is built for
+the macOS 15 opset: coremltools 9.0's macOS 26 opset gives a model that Core ML on macOS 27 can't
+load (error -14).
+
+Every build checks the face mask against PyTorch's on the calibration faces, on the CPU and the
+GPU, with a 0.99 IoU gate:
+
+```
+uv run --python 3.12 --with-requirements tools/models/requirements.txt \
+    python tools/models/convert_face_parsing.py
 ```

@@ -5,7 +5,7 @@ import Foundation
 /// a model can be updated independently of the app.
 public struct ModelSpec: Sendable, Equatable {
     public let name: String
-    public let fileName: String      // e.g. "RealESRGAN4x.mlmodel"
+    public let fileName: String      // e.g. "RealESRGAN4x.mlmodel", or "<name>.mlpackage.zip"
     public let sha256: String
     public let sizeBytes: Int
     public let version: String
@@ -27,9 +27,9 @@ public struct ModelSpec: Sendable, Equatable {
 /// directory. Every file is SHA-256-pinned here.
 public enum ModelRegistry {
 
-    /// Hosting base URL: the `models-v2` release's asset downloads.
+    /// Hosting base URL: the `models-v3` release's asset downloads.
     public nonisolated(unsafe) static var baseURL = URL(
-        string: "https://github.com/alecf/photo-restore-mac/releases/download/models-v2/"
+        string: "https://github.com/alecf/photo-restore-mac/releases/download/models-v3/"
     )!
 
     public static let realESRGAN = ModelSpec(
@@ -48,12 +48,15 @@ public enum ModelRegistry {
         sizeBytes: 173_946_571,
         version: "2"
     )
+    /// SegFormer-B2 face parser (yakhyo/face-parsing), converted to an ML Program by
+    /// `tools/models/convert_face_parsing.py` (deterministic: same bytes). Zipped because an
+    /// `.mlpackage` is a directory; `ModelStore.compileModel` unpacks it.
     public static let faceParsing = ModelSpec(
         name: "face-parsing",
-        fileName: "FaceParsing.mlmodel",
-        sha256: "e7ebd6cc3f53486becc0dbf3b74027bc045aa4158402936ea09c3625682be6bb",
-        sizeBytes: 53_182_369,
-        version: "1"
+        fileName: "FaceParsing.mlpackage.zip",
+        sha256: "f73837057d39e5e382b8b521b466339e0900ada414979d4097800f4538b194af",
+        sizeBytes: 55_005_875,
+        version: "2"
     )
 
     public static let all: [ModelSpec] = [realESRGAN, gfpgan, faceParsing]

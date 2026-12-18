@@ -1,11 +1,11 @@
 import Foundation
 
-/// Turns a BiSeNet face-parsing class map into a feathered 0…1 alpha mask covering the face
+/// Turns a face-parsing class map into a feathered 0…1 alpha mask covering the face
 /// region, used to blend the restored face onto the background so only the face is replaced
 /// and its edges fade smoothly (the role facexlib's parse mask plays in paste-back).
 public enum FaceMask {
 
-    /// CelebAMask-HQ / BiSeNet classes that count as "face" (skin + features; excludes
+    /// CelebAMask-HQ classes that count as "face" (skin + features; excludes
     /// background 0, neck 14/15, cloth 16, hair 17, hat 18 so we don't paste over them).
     static let faceClasses: Set<Int32> = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13]
 

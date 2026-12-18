@@ -38,7 +38,7 @@ release and on any push to `site/**`.
   - *What it does* / *How it works*: new, removed or reordered pipeline steps, output sizes,
     settings, or batch behavior.
   - *Your photos stay on your Mac*: anything the app sends or fetches over the network, how outputs
-    are written, and the models table (names, jobs, licenses, the ~294 MB total, which is `ModelRegistry.totalBytes`).
+    are written, and the models table (names, jobs, licenses, the ~296 MB total, which is `ModelRegistry.totalBytes`).
   - *Requirements* (hero line and FAQ): minimum macOS version (`project.yml` `deploymentTarget`),
     and supported architectures (the DMG is currently `arm64` only).
   - *FAQ*: signing and Gatekeeper steps (rewrite this entry if the app becomes Developer-ID signed
@@ -49,7 +49,7 @@ release and on any push to `site/**`.
 ## Models (`tools/models/`, `ModelRegistry.swift`)
 
 The app downloads its Core ML models from a GitHub release (`ModelRegistry.baseURL`, currently
-`models-v2`). `ModelRegistry.swift` is the source of truth: release tag, file names, sizes and
+`models-v3`). `ModelRegistry.swift` is the source of truth: release tag, file names, sizes and
 SHA-256s. The **Models** workflow (`.github/workflows/models.yml`) builds the files on a Linux
 runner and publishes the release. Never build or upload model files from a local machine for a
 release.
@@ -59,7 +59,8 @@ pins, and the app rejects any file whose SHA-256 doesn't match.
 
 **Changes that need a model rebuild.** Anything that changes the bytes of a model file:
 - `tools/models/rewrite_gfpgan_ane.py`, its pinned scale factors
-  (`tools/models/gfpgan_ane_scales.json`, regenerated with `--calibrate`), or
+  (`tools/models/gfpgan_ane_scales.json`, regenerated with `--calibrate`),
+  `tools/models/convert_face_parsing.py` (including its pinned upstream `COMMIT`), or
   `tools/models/requirements.txt` when the built files stop matching the pins (see below).
 - An upstream model in `tools/models/manifest.json`, or adding or removing a model.
 
@@ -78,7 +79,8 @@ quality, it isn't a required check, and publishing on `main` doesn't repeat it.
 
 CI has no Neural Engine, so before merging a rewrite change, also run `swift test --filter
 FaceRestorerIntegrationTests` in `RestoreEngine/` on Apple Silicon with the new model in
-`tools/models/cache/`.
+`tools/models/cache/`. For a face-parsing change, run `RestorePipelineIntegrationTests` too: it
+pastes restored faces back through the parser's mask.
 
 After merge, the Models run on `main` publishes the new release. Until it succeeds, new downloads
 get a 404, so don't start an app release before then.
@@ -91,9 +93,12 @@ change the bytes. Read the PR's Models run:
 - It passes: no new tag is needed. Still wait for the `verify` job before merging (see above).
   For a `gdown` bump, check the "Download original models" log of the PR's first `verify` run:
   the Linux `build` job may hit the original-models cache and download nothing.
-- "Download original models" or "Build GFPGAN-ANE.mlmodel" fails: read its log. A dependency
-  install error means the new version doesn't work with the other pins (close the PR, or fix the
-  pins on its branch); a download error is a `gdown` or Google Drive problem.
+- "Download original models", "Build GFPGAN-ANE.mlmodel" or "Build FaceParsing.mlpackage.zip"
+  fails: read its log. A dependency install error means the new version doesn't work with the
+  other pins (close the PR, or fix the pins on its branch); a download error is a `gdown` or
+  Google Drive problem, or for `segformer_b2.pt`, a GitHub one.
+- `torch` and `torchvision` are pinned by wheel URL, which Dependabot doesn't update. Move them by
+  hand when a `coremltools` bump raises the newest torch it supports (see `requirements.txt`).
 
 **Changes that don't.** Swift-side changes to how the app uses a model, such as compute units,
 pre- or post-processing, or which output it reads, leave the files alone. No new tag is needed.

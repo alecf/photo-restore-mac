@@ -1,5 +1,13 @@
-# Pinned so tools/models/rewrite_gfpgan_ane.py produces the same bytes everywhere (CI included).
+# Pinned so tools/models/rewrite_gfpgan_ane.py and convert_face_parsing.py produce the same bytes
+# everywhere (CI included).
 coremltools==9.0
 numpy==2.5.5
 pillow==13.0.0
 gdown==6.5.2
+# convert_face_parsing.py traces the PyTorch model. CPU-only wheels by URL: PyPI's Linux torch
+# pulls in ~3 GB of CUDA libraries. 2.7.0 is the newest torch coremltools 9.0 supports
+# (_TORCH_MAX_VERSION); move these with coremltools.
+torch @ https://download-r2.pytorch.org/whl/cpu/torch-2.7.0%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl#sha256=64123c05615e27368c7a7816f6e39c6d219998693beabde0b0b9cedf91b5ed8b ; sys_platform == "linux"
+torch @ https://download-r2.pytorch.org/whl/cpu/torch-2.7.0-cp312-none-macosx_11_0_arm64.whl#sha256=30b7688a87239a7de83f269333651d8e582afffce6f591fff08c046f7787296e ; sys_platform == "darwin"
+torchvision @ https://download-r2.pytorch.org/whl/cpu/torchvision-0.22.0%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl#sha256=effb34eabe87ae0d811fe2d6e3433ed1eee2d1850ff0670964d1475a06512c73 ; sys_platform == "linux"
+torchvision @ https://download-r2.pytorch.org/whl/cpu/torchvision-0.22.0-cp312-cp312-macosx_11_0_arm64.whl#sha256=31c3165418fe21c3d81fe3459e51077c2f948801b8933ed18169f54652796a0f ; sys_platform == "darwin"
