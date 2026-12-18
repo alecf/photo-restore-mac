@@ -3,14 +3,14 @@
 These Core ML files are redistributed under their upstream licenses. `RealESRGAN4x.mlmodel` and
 the file `GFPGAN-ANE.mlmodel` is built from are john-rocky's conversions to Core ML
 (https://github.com/john-rocky/CoreML-Models), which follow the licenses of the original
-projects. `FaceParsing.mlpackage.zip` is converted from the upstream PyTorch weights by
+projects. `FaceParsing.mlpkgz` is converted from the upstream PyTorch weights by
 `tools/models/convert_face_parsing.py` in https://github.com/alecf/photo-restore-mac.
 
 | File | Model | Upstream | License |
 |---|---|---|---|
 | `RealESRGAN4x.mlmodel` | Real-ESRGAN x4plus | https://github.com/xinntao/Real-ESRGAN | BSD-3-Clause |
 | `GFPGAN-ANE.mlmodel` | GFPGAN v1.4 | https://github.com/TencentARC/GFPGAN | Apache-2.0 (see its LICENSE for third-party components) |
-| `FaceParsing.mlpackage.zip` | SegFormer-B2 face parsing | https://github.com/yakhyo/face-parsing | MIT |
+| `FaceParsing.mlpkgz` | SegFormer-B2 face parsing | https://github.com/yakhyo/face-parsing | MIT |
 
 **Modification notice (Apache-2.0 §4b):** `GFPGAN-ANE.mlmodel` is modified from john-rocky's
 `GFPGAN.mlmodel`. Its modulated convolutions are rewritten into an equivalent form that runs on the

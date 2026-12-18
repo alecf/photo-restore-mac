@@ -48,10 +48,14 @@ def main() -> int:
             else:
                 url = model["url"]
                 print(f"[download] {model['name']} <- {url}")
-                urllib.request.urlretrieve(url, dest)
+                # Via a .part file, so an interrupted download never looks cached.
+                part = dest.with_name(dest.name + ".part")
+                urllib.request.urlretrieve(url, part)
+                part.replace(dest)
             if not dest.exists() or dest.stat().st_size < expected:
                 size = dest.stat().st_size if dest.exists() else 0
-                print(f"  ERROR: {model['name']} too small ({size} bytes) — Drive interstitial?")
+                hint = " — Drive interstitial?" if "drive_id" in model else ""
+                print(f"  ERROR: {model['name']} too small ({size} bytes){hint}")
                 return 1
 
         digest = sha256(dest)

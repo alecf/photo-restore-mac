@@ -103,15 +103,22 @@ public actor ModelStore {
         catch { throw ModelError.compileFailed(model: spec.name, underlying: "\(error)") }
     }
 
-    /// Compile a model file to a temporary `.mlmodelc`. An `.mlpackage` is a directory, so it's
-    /// published zipped as `<name>.mlpackage.zip`; that's unpacked first.
+    /// An `.mlpackage` is a directory, so it's published as a zip of `<name>.mlpackage` named
+    /// `<name>.mlpkgz`. Not `.zip`: Safari unzips downloaded `.zip` files by default and deletes
+    /// the archive, which would leave a user installing from a folder without the pinned file.
+    public static let packageArchiveExtension = "mlpkgz"
+
+    /// Compile a model file to a temporary `.mlmodelc`, unpacking a `.mlpkgz` first.
     public static func compileModel(at url: URL) async throws -> URL {
-        guard url.pathExtension == "zip" else { return try await MLModel.compileModel(at: url) }
+        guard url.pathExtension == packageArchiveExtension else {
+            return try await MLModel.compileModel(at: url)
+        }
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         try await unzip(url, into: dir)
-        return try await MLModel.compileModel(at: dir.appendingPathComponent(url.deletingPathExtension().lastPathComponent))
+        let package = url.deletingPathExtension().appendingPathExtension("mlpackage").lastPathComponent
+        return try await MLModel.compileModel(at: dir.appendingPathComponent(package))
     }
 
     private struct UnzipError: Error, CustomStringConvertible {

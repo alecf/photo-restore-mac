@@ -12,11 +12,12 @@ releases are free, have no bandwidth cap, and allow files up to 2 GB.
 |---|---|---|
 | `RealESRGAN4x.mlmodel` | 66,857,221 | `download.py`, unchanged |
 | `GFPGAN-ANE.mlmodel` | 173,946,571 | `rewrite_gfpgan_ane.py` applied to `download.py`'s `GFPGAN.mlmodel` |
-| `FaceParsing.mlpackage.zip` | 55,005,875 | `convert_face_parsing.py` applied to `download.py`'s `segformer_b2.pt` |
+| `FaceParsing.mlpkgz` | 55,005,875 | `convert_face_parsing.py` applied to `download.py`'s `segformer_b2.pt` |
 
-`FaceParsing.mlpackage.zip` is an ML Program, which is a directory, zipped so it downloads as one
-file. The zip is stored (uncompressed) with fixed timestamps so its bytes are reproducible; the
-app unpacks it before compiling.
+`FaceParsing.mlpkgz` is `FaceParsing.mlpackage`, an ML Program, which is a directory, zipped so it
+downloads as one file. It isn't named `.zip` because Safari unzips those on download and deletes
+the archive. The zip is stored (uncompressed) with fixed timestamps so its bytes are reproducible;
+the app unpacks it before compiling.
 
 SHA-256s are pinned in `RestoreEngine/Sources/RestoreEngine/Models/ModelRegistry.swift`.
 
@@ -30,7 +31,7 @@ both give byte-identical output on any platform:
 1. downloads the originals (`download.py --strict`, cached between runs),
 2. builds `GFPGAN-ANE.mlmodel` (`rewrite_gfpgan_ane.py --no-verify`, Python packages pinned in
    `requirements.txt` so the bytes are reproducible),
-3. builds `FaceParsing.mlpackage.zip` (`convert_face_parsing.py --no-verify`),
+3. builds `FaceParsing.mlpkgz` (`convert_face_parsing.py --no-verify`),
 4. checks every file against the pins (`check_pins.py`),
 5. on `main` only, creates the release (marked not-latest, so the app's own releases stay
    latest) with the models, `MODEL_LICENSES.md` and GFPGAN's and face-parsing's licenses, then

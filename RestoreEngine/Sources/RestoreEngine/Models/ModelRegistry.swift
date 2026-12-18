@@ -5,7 +5,7 @@ import Foundation
 /// a model can be updated independently of the app.
 public struct ModelSpec: Sendable, Equatable {
     public let name: String
-    public let fileName: String      // e.g. "RealESRGAN4x.mlmodel", or "<name>.mlpackage.zip"
+    public let fileName: String      // e.g. "RealESRGAN4x.mlmodel", or "<name>.mlpkgz"
     public let sha256: String
     public let sizeBytes: Int
     public let version: String
@@ -49,11 +49,11 @@ public enum ModelRegistry {
         version: "2"
     )
     /// SegFormer-B2 face parser (yakhyo/face-parsing), converted to an ML Program by
-    /// `tools/models/convert_face_parsing.py` (deterministic: same bytes). Zipped because an
-    /// `.mlpackage` is a directory; `ModelStore.compileModel` unpacks it.
+    /// `tools/models/convert_face_parsing.py` (deterministic: same bytes). An `.mlpackage` is a
+    /// directory, so it's zipped; see `ModelStore.packageArchiveExtension`.
     public static let faceParsing = ModelSpec(
         name: "face-parsing",
-        fileName: "FaceParsing.mlpackage.zip",
+        fileName: "FaceParsing.mlpkgz",
         sha256: "f73837057d39e5e382b8b521b466339e0900ada414979d4097800f4538b194af",
         sizeBytes: 55_005_875,
         version: "2"

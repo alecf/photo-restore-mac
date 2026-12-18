@@ -65,7 +65,7 @@ pins, and the app rejects any file whose SHA-256 doesn't match.
 - An upstream model in `tools/models/manifest.json`, or adding or removing a model.
 
 For these, in the same PR:
-1. Point `ModelRegistry.baseURL` at a new tag (`models-v3`, and so on).
+1. Point `ModelRegistry.baseURL` at a new tag (`models-v4`, and so on).
 2. Update the changed model's `sha256` and `sizeBytes`, and bump its `version`. The compiled
    cache is keyed by version, so existing installs fetch and compile the new file.
 3. Get the new pins from the PR's Models run: it rebuilds and its "Check built files against pins"
@@ -93,7 +93,7 @@ change the bytes. Read the PR's Models run:
 - It passes: no new tag is needed. Still wait for the `verify` job before merging (see above).
   For a `gdown` bump, check the "Download original models" log of the PR's first `verify` run:
   the Linux `build` job may hit the original-models cache and download nothing.
-- "Download original models", "Build GFPGAN-ANE.mlmodel" or "Build FaceParsing.mlpackage.zip"
+- "Download original models", "Build GFPGAN-ANE.mlmodel" or "Build FaceParsing.mlpkgz"
   fails: read its log. A dependency install error means the new version doesn't work with the
   other pins (close the PR, or fix the pins on its branch); a download error is a `gdown` or
   Google Drive problem, or for `segformer_b2.pt`, a GitHub one.

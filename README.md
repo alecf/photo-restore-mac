@@ -54,13 +54,13 @@ On first launch the app offers to download its ~296 MB of Core ML models from th
 [`models-v3` release](https://github.com/alecf/photo-restore-mac/releases/tag/models-v3)
 (`ModelRegistry.baseURL`; see `tools/models/HOSTING.md`). For offline use, **Install from Folder…**
 takes a folder containing `RealESRGAN4x.mlmodel`, `GFPGAN-ANE.mlmodel` and
-`FaceParsing.mlpackage.zip`. Each file is SHA-256-verified, compiled to `.mlmodelc`, and cached in
+`FaceParsing.mlpkgz`. Each file is SHA-256-verified, compiled to `.mlmodelc`, and cached in
 Application Support.
 
 `GFPGAN-ANE.mlmodel` is the upstream GFPGAN Core ML model rewritten by
 `tools/models/rewrite_gfpgan_ane.py` so it runs on the Neural Engine (~45 ms per face, about 20×
 faster than the GPU). The original build overflows 16-bit floats there and outputs a flat square.
-`FaceParsing.mlpackage.zip` is the SegFormer-B2 face parser from
+`FaceParsing.mlpkgz` is the SegFormer-B2 face parser from
 [yakhyo/face-parsing](https://github.com/yakhyo/face-parsing), converted by
 `tools/models/convert_face_parsing.py`. It still finds faces in blurry, low-contrast scans where
 the previous BiSeNet parser found none (see `tools/models/VALIDATION.md`).

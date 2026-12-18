@@ -1,7 +1,7 @@
 import XCTest
 @testable import RestoreEngine
 
-/// Verifies the local side-load path the app's SetupView uses: import the validated .mlmodel
+/// Verifies the local side-load path the app's SetupView uses: import the validated model
 /// files from a folder, compile + cache them, and report ready. Guarded — skipped unless the
 /// U2 model cache is present. As a useful side effect it populates the same Application Support
 /// location the app reads, so a manual launch lands in the ready state.

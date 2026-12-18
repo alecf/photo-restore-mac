@@ -1,5 +1,5 @@
 {
-  "_comment": "Inputs to the model build, SHA-256-pinned (download.py --strict fails on a mismatch). Real-ESRGAN and GFPGAN are pre-converted Core ML files from john-rocky/CoreML-Models on Google Drive (drive_id is the Drive file id); GFPGAN ships as GFPGAN-ANE.mlmodel, derived from this file by rewrite_gfpgan_ane.py. Face parsing is PyTorch weights (url), converted to FaceParsing.mlpackage.zip by convert_face_parsing.py. The built files are hosted on the GitHub release ModelRegistry.baseURL names, so the app never depends on these sources.",
+  "_comment": "Inputs to the model build, SHA-256-pinned (download.py --strict fails on a mismatch). Real-ESRGAN and GFPGAN are pre-converted Core ML files from john-rocky/CoreML-Models on Google Drive (drive_id is the Drive file id); GFPGAN ships as GFPGAN-ANE.mlmodel, derived from this file by rewrite_gfpgan_ane.py. Face parsing is PyTorch weights (url), converted to FaceParsing.mlpkgz by convert_face_parsing.py. The built files are hosted on the GitHub release ModelRegistry.baseURL names, so the app never depends on these sources.",
   "models": [
     {
       "name": "realesrgan-x4plus",

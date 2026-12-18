@@ -85,7 +85,7 @@ jobs:
           if ! gh api "repos/${{ github.repository }}/releases/tags/$TAG" \
                 --jq '.assets[] | "\(.name) \(.size) \(.digest)"' \
               | python3 tools/models/check_pins.py --assets; then
-            echo "::error::Release $TAG doesn't match ModelRegistry.swift. Published releases are never modified: to ship a changed model, point baseURL at a new tag (e.g. models-v3) and bump that model's version. See AGENTS.md."
+            echo "::error::Release $TAG doesn't match ModelRegistry.swift. Published releases are never modified: to ship a changed model, point baseURL at a new tag (e.g. models-v4) and bump that model's version. See AGENTS.md."
             exit 1
           fi
 
@@ -108,7 +108,7 @@ jobs:
         if: steps.cache.outcome == 'success'
         run: uv run --with-requirements tools/models/requirements.txt python -u tools/models/rewrite_gfpgan_ane.py --no-verify
 
-      - name: Build FaceParsing.mlpackage.zip
+      - name: Build FaceParsing.mlpkgz
         if: steps.cache.outcome == 'success'
         run: uv run --with-requirements tools/models/requirements.txt python -u tools/models/convert_face_parsing.py --no-verify
 
@@ -135,7 +135,7 @@ jobs:
           from commit ${{ github.sha }}. This is not an app release.
 
           \`GFPGAN-ANE.mlmodel\` is GFPGAN v1.4 rewritten by \`tools/models/rewrite_gfpgan_ane.py\` to
-          run on the Apple Neural Engine. \`FaceParsing.mlpackage.zip\` is yakhyo/face-parsing's
+          run on the Apple Neural Engine. \`FaceParsing.mlpkgz\` is yakhyo/face-parsing's
           SegFormer-B2, converted to Core ML by \`tools/models/convert_face_parsing.py\`.
           \`RealESRGAN4x.mlmodel\` is unmodified. Sources and licenses are in \`MODEL_LICENSES.md\`.
           EOF
@@ -179,7 +179,11 @@ jobs:
         # in CI; real Neural Engine output is only checked locally, by FaceRestorerIntegrationTests.
         run: uv run --with-requirements tools/models/requirements.txt python -u tools/models/rewrite_gfpgan_ane.py
 
-      - name: Build and verify FaceParsing.mlpackage.zip
+      - name: Build and verify FaceParsing.mlpkgz
         # Compares the Core ML class map with PyTorch's on the calibration faces, on the CPU and
         # on the GPU (the compute units the app uses).
         run: uv run --with-requirements tools/models/requirements.txt python -u tools/models/convert_face_parsing.py
+
+      - name: Check verified files against pins
+        # The release is built on Linux. This proves the files verified here are those same bytes.
+        run: python3 tools/models/check_pins.py tools/models/cache

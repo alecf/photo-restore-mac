@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert yakhyo/face-parsing's SegFormer-B2 face parser to FaceParsing.mlpackage.zip.
+"""Convert yakhyo/face-parsing's SegFormer-B2 face parser to FaceParsing.mlpkgz.
 
 The model takes a 512×512 RGB face crop and returns a 512×512 map of CelebAMask-HQ class ids
 (0 background, 1 skin, 2–13 brows, eyes, ears, nose, mouth and lips, 14+ neck, clothing, hair and
@@ -15,9 +15,10 @@ Run (needs segformer_b2.pt in tools/models/cache, from download.py):
     uv run --python 3.12 --with-requirements tools/models/requirements.txt \
         python tools/models/convert_face_parsing.py
 
-Writes tools/models/cache/FaceParsing.mlpackage.zip: an ML Program (fp16) zipped, because an
-.mlpackage is a directory and the app downloads single files. As a neural-network .mlmodel the
-model runs about 5× slower. The app unzips it before compiling (ModelStore.compileModel).
+Writes tools/models/cache/FaceParsing.mlpkgz: an ML Program (fp16) zipped, because an
+.mlpackage is a directory and the app downloads single files. It's a zip, named so that Safari
+doesn't unzip it on download (ModelStore.packageArchiveExtension); the app unzips it before
+compiling. As a neural-network .mlmodel the model runs about 5× slower.
 
 Then it runs the model on the calibration faces (tools/models/calibration/) and checks its class
 map against the PyTorch model's. Verifying runs the model with Core ML, so it needs macOS;
@@ -200,10 +201,13 @@ def convert(model: FaceParser) -> bytes:
 
 def verify(model: FaceParser, archive: Path) -> bool:
     """Compare the Core ML class map with PyTorch's (fp32, CPU) on the calibration faces."""
-    tmp = tempfile.TemporaryDirectory()
-    with zipfile.ZipFile(archive) as z:
-        z.extractall(tmp.name)
-    package = Path(tmp.name) / PACKAGE
+    with tempfile.TemporaryDirectory() as tmp:
+        with zipfile.ZipFile(archive) as z:
+            z.extractall(tmp)
+        return verify_package(model, Path(tmp) / PACKAGE)
+
+
+def verify_package(model: FaceParser, package: Path) -> bool:
     ok = True
     face = np.array(FACE_CLASSES)
     # CPU_AND_GPU is what the app uses (CoreMLFaceParser).
@@ -231,7 +235,7 @@ def verify(model: FaceParser, archive: Path) -> bool:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--out", default=str(CACHE / f"{PACKAGE}.zip"))
+    ap.add_argument("--out", default=str(CACHE / "FaceParsing.mlpkgz"))
     ap.add_argument("--no-verify", action="store_true")
     args = ap.parse_args()
 

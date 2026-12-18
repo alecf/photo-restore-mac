@@ -6,7 +6,7 @@ import RestoreEngine
 /// command-line tool, `Bundle.main.bundleIdentifier` is nil, so ModelStore falls back to the
 /// app's id (com.alecf.PhotoRestore) — i.e. it writes exactly where the app looks.
 ///
-/// Usage: swift run prepare-models <folder-with-.mlmodel-files>
+/// Usage: swift run prepare-models <folder-with-the-model-files>
 @main
 struct PrepareModels {
     static func main() async {

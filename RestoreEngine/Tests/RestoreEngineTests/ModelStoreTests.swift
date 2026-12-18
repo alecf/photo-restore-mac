@@ -143,6 +143,35 @@ final class ModelStoreTests: XCTestCase {
         XCTAssertTrue(fm.fileExists(atPath: partial.path))
     }
 
+    /// A damaged archive must fail (not hang waiting on ditto) so setup can show the error.
+    func testCompileRejectsCorruptPackageArchive() async throws {
+        let archive = try makeTempRoot().appendingPathComponent("t.mlpkgz")
+        try Data("not a zip".utf8).write(to: archive)
+        do {
+            _ = try await ModelStore.compileModel(at: archive)
+            XCTFail("expected compiling a corrupt archive to throw")
+        } catch {}
+    }
+
+    /// The archive must hold `<name>.mlpackage`, matching its own file name.
+    func testCompileRejectsArchiveWithWrongPackageName() async throws {
+        let root = try makeTempRoot()
+        let package = root.appendingPathComponent("Other.mlpackage", isDirectory: true)
+        try FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: package.appendingPathComponent("Manifest.json"))
+        let archive = root.appendingPathComponent("t.mlpkgz")
+        let ditto = Process()
+        ditto.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+        ditto.arguments = ["-c", "-k", "--keepParent", package.path, archive.path]
+        try ditto.run()
+        ditto.waitUntilExit()
+        XCTAssertEqual(ditto.terminationStatus, 0)
+        do {
+            _ = try await ModelStore.compileModel(at: archive)
+            XCTFail("expected an archive without t.mlpackage to throw")
+        } catch {}
+    }
+
     func testVerifyFailsAndDeletesOnMismatch() async throws {
         let root = try makeTempRoot()
         let store = ModelStore(root: root)
