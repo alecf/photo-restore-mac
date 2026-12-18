@@ -8,8 +8,11 @@ that still finds the face in blurry, low-contrast scans, where both BiSeNets ret
 (see VALIDATION.md). ImageNet normalization and the
 argmax over the 19 class scores are inside the model, so the app passes raw pixels and reads ids.
 
-Upstream: https://github.com/yakhyo/face-parsing (MIT). The model code is fetched at a pinned
-commit and the weights (segformer_b2.pt, from download.py) are SHA-256-pinned in manifest.json.
+Upstream: https://github.com/yakhyo/face-parsing. Its code is MIT; its weights are for
+non-commercial use only (trained on CelebAMask-HQ, which is research-only, from NVIDIA's MiT
+encoder weights under the NVIDIA Source Code License for SegFormer). The model code is fetched at
+a pinned commit and the weights (segformer_b2.pt, from download.py) are SHA-256-pinned in
+manifest.json.
 
 Run (needs segformer_b2.pt in tools/models/cache, from download.py):
     uv run --python 3.12 --with-requirements tools/models/requirements.txt \
@@ -22,7 +25,8 @@ compiling. As a neural-network .mlmodel the model runs about 5× slower.
 
 Then it runs the model on the calibration faces (tools/models/calibration/) and checks its class
 map against the PyTorch model's. Verifying runs the model with Core ML, so it needs macOS;
-`--no-verify` builds anywhere, including Linux. The output is deterministic: the same inputs give
+`--no-verify` also builds on x86_64 Linux (the torch wheels in requirements.txt are for x86_64
+Linux and Apple Silicon only). The output is deterministic: the same inputs give
 the same bytes on any platform.
 """
 from __future__ import annotations
@@ -158,7 +162,11 @@ def convert(model: FaceParser) -> bytes:
         "https://github.com/alecf/photo-restore-mac."
     )
     meta.author = f"Yakhyokhuja Valikhujaev, {UPSTREAM} @ {COMMIT[:12]}"
-    meta.license = "MIT"
+    meta.license = (
+        "Code: MIT. Weights: non-commercial use only. Trained on CelebAMask-HQ (non-commercial "
+        "research only) from NVIDIA's MiT encoder weights (NVIDIA Source Code License for "
+        "SegFormer, https://github.com/NVlabs/SegFormer/blob/master/LICENSE)."
+    )
     # coremltools records the torch build, which carries a "+cpu" suffix on Linux. Record the
     # version alone so the bytes match on every platform.
     torch_version = torch.__version__.split("+")[0]

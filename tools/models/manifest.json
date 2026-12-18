@@ -31,7 +31,7 @@
       "filename": "segformer_b2.pt",
       "expected_mb": 109.6,
       "io": "PyTorch SegFormer-B2 weights; built model: Image(RGB) 512x512 -> MultiArray(1 x 512 x 512) class map",
-      "license": "MIT",
+      "license": "Code MIT; weights non-commercial (CelebAMask-HQ research-only; NVIDIA Source Code License for SegFormer)",
       "upstream": "https://github.com/yakhyo/face-parsing",
       "note": "CelebAMask-HQ's 19 classes. Upstream's 'weights' release tag can be re-uploaded, so a changed file fails the SHA-256 check instead of silently changing the model. The model code is fetched by convert_face_parsing.py at its pinned COMMIT.",
       "sha256": "bcfda1ef5dc17971ae0f73fd9ea062b740fae83ebee0b68cea2432eb8375315a"

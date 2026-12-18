@@ -72,7 +72,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Total model download size for display, e.g. "296 MB".
+    /// Total model download size for display, e.g. "295.8 MB".
     var modelDownloadSize: String {
         ByteCountFormatter.string(fromByteCount: Int64(ModelRegistry.totalBytes), countStyle: .file)
     }

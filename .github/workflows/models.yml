@@ -129,6 +129,9 @@ jobs:
           FACE_PARSING_COMMIT=$(sed -n 's/^COMMIT = "\([0-9a-f]*\)"$/\1/p' tools/models/convert_face_parsing.py)
           curl -fsSL "https://raw.githubusercontent.com/yakhyo/face-parsing/$FACE_PARSING_COMMIT/LICENSE" \
             -o tools/models/cache/face-parsing-LICENSE.txt
+          # The face-parsing weights start from NVIDIA's MiT weights; their license must ship with them.
+          curl -fsSL https://raw.githubusercontent.com/NVlabs/SegFormer/master/LICENSE \
+            -o tools/models/cache/SegFormer-NVIDIA-LICENSE.txt
           cat > notes.md <<EOF
           Core ML models for Photo Restore, downloaded by the app on first launch. Built by the
           [Models workflow](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
@@ -136,14 +139,15 @@ jobs:
 
           \`GFPGAN-ANE.mlmodel\` is GFPGAN v1.4 rewritten by \`tools/models/rewrite_gfpgan_ane.py\` to
           run on the Apple Neural Engine. \`FaceParsing.mlpkgz\` is yakhyo/face-parsing's
-          SegFormer-B2, converted to Core ML by \`tools/models/convert_face_parsing.py\`.
-          \`RealESRGAN4x.mlmodel\` is unmodified. Sources and licenses are in \`MODEL_LICENSES.md\`.
+          SegFormer-B2, converted to Core ML by \`tools/models/convert_face_parsing.py\`; its weights
+          are for non-commercial use only. \`RealESRGAN4x.mlmodel\` is unmodified. Sources and
+          licenses are in \`MODEL_LICENSES.md\`.
           EOF
           FILES=()
           for f in ${{ steps.pins.outputs.files }}; do FILES+=("tools/models/cache/$f"); done
           gh release create "$TAG" --latest=false --title "Models (${TAG})" --notes-file notes.md \
             "${FILES[@]}" tools/models/MODEL_LICENSES.md tools/models/cache/GFPGAN-LICENSE.txt \
-            tools/models/cache/face-parsing-LICENSE.txt
+            tools/models/cache/face-parsing-LICENSE.txt tools/models/cache/SegFormer-NVIDIA-LICENSE.txt
 
       - name: Check published release
         if: github.event_name != 'pull_request' && steps.pins.outputs.exists == 'false'

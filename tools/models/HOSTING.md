@@ -12,7 +12,7 @@ releases are free, have no bandwidth cap, and allow files up to 2 GB.
 |---|---|---|
 | `RealESRGAN4x.mlmodel` | 66,857,221 | `download.py`, unchanged |
 | `GFPGAN-ANE.mlmodel` | 173,946,571 | `rewrite_gfpgan_ane.py` applied to `download.py`'s `GFPGAN.mlmodel` |
-| `FaceParsing.mlpkgz` | 55,005,875 | `convert_face_parsing.py` applied to `download.py`'s `segformer_b2.pt` |
+| `FaceParsing.mlpkgz` | 55,006,108 | `convert_face_parsing.py` applied to `download.py`'s `segformer_b2.pt` |
 
 `FaceParsing.mlpkgz` is `FaceParsing.mlpackage`, an ML Program, which is a directory, zipped so it
 downloads as one file. It isn't named `.zip` because Safari unzips those on download and deletes
@@ -34,8 +34,8 @@ both give byte-identical output on any platform:
 3. builds `FaceParsing.mlpkgz` (`convert_face_parsing.py --no-verify`),
 4. checks every file against the pins (`check_pins.py`),
 5. on `main` only, creates the release (marked not-latest, so the app's own releases stay
-   latest) with the models, `MODEL_LICENSES.md` and GFPGAN's and face-parsing's licenses, then
-   checks the published assets' digests against the pins.
+   latest) with the models, `MODEL_LICENSES.md`, and the GFPGAN, face-parsing and NVIDIA
+   SegFormer licenses, then checks the published assets' digests against the pins.
 
 It only runs when model tooling, `ModelRegistry.swift` or the workflow changes. On pull requests
 `build` always runs steps 1–4, so tooling changes are proven to reproduce the pinned bytes. On
@@ -47,7 +47,8 @@ and the face parser's comparison with PyTorch run the models with Core ML. `main
 it: bytes that match the pins are the bytes verified on the PR. It isn't a required check, so wait
 for it before merging a model change.
 
-To reproduce the build locally:
+To reproduce the build locally (on Apple Silicon, or `--no-verify` on x86_64 Linux: the pinned
+torch wheels cover only those two):
 
 ```
 uv run --python 3.12 --with-requirements tools/models/requirements.txt python tools/models/download.py
