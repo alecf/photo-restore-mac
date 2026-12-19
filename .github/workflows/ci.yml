@@ -81,7 +81,7 @@ jobs:
 
       - name: Restore base coverage
         if: github.event_name == 'pull_request'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: base-coverage
           key: lcov-main-
@@ -109,7 +109,7 @@ jobs:
 
       - name: Cache base coverage
         if: github.ref == 'refs/heads/main'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: base-coverage
           key: lcov-main-${{ github.sha }}
