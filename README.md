@@ -75,7 +75,7 @@ prerequisites.
 ## License
 
 App code: **MIT** (see `LICENSE`). The restoration models carry their upstream licenses —
-Real-ESRGAN (BSD-3), GFPGAN (Apache-2), SegFormer face-parsing (code MIT; weights for
-non-commercial use only, under CelebAMask-HQ's and NVIDIA's SegFormer terms; see
+Real-ESRGAN (BSD-3), GFPGAN (Apache-2), SegFormer face-parsing (code MIT; weights for research
+or evaluation use only, under CelebAMask-HQ's and NVIDIA's SegFormer terms; see
 `tools/models/MODEL_LICENSES.md`). (CodeFormer, a non-commercial "balanced" face model, is a
 deferred future option.)

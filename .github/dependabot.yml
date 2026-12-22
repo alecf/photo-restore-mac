@@ -21,10 +21,10 @@ updates:
         update-types: [minor, patch]
 
   # These pins set the bytes of the built GFPGAN and face-parsing models; see "Bumps to
-  # tools/models/requirements.txt" under Models in AGENTS.md. coremltools, numpy and pillow are
-  # used by both builds and must work together, so they move in one PR of their own (any update
-  # type); the rest are grouped as minor and patch. torch and torchvision are pinned by wheel URL,
-  # which Dependabot leaves alone.
+  # tools/models/requirements.txt" under Models in AGENTS.md. coremltools, numpy, pillow and
+  # protobuf are used by both builds and must work together, so they move in one PR of their own
+  # (any update type); the rest are grouped as minor and patch. torch and torchvision are pinned by
+  # wheel URL, which Dependabot leaves alone.
   - package-ecosystem: pip
     directory: /tools/models
     schedule:
@@ -36,12 +36,12 @@ updates:
       include: scope
     groups:
       model-build:
-        patterns: [coremltools, numpy, pillow]
+        patterns: [coremltools, numpy, pillow, protobuf]
       # Needs Dependabot security updates turned on in the repository settings.
       model-build-security:
         applies-to: security-updates
-        patterns: [coremltools, numpy, pillow]
+        patterns: [coremltools, numpy, pillow, protobuf]
       pip-minor-patch:
         patterns: ["*"]
         update-types: [minor, patch]
-        exclude-patterns: [coremltools, numpy, pillow]
+        exclude-patterns: [coremltools, numpy, pillow, protobuf]

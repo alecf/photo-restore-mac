@@ -25,7 +25,7 @@ SOFTWARE.
 The Core ML models the app downloads at runtime carry their own upstream licenses:
   - Real-ESRGAN x4plus — BSD 3-Clause (https://github.com/xinntao/Real-ESRGAN)
   - GFPGAN v1.4 — Apache-2.0 (https://github.com/TencentARC/GFPGAN)
-  - SegFormer-B2 face-parsing — code MIT (https://github.com/yakhyo/face-parsing); weights
-    non-commercial use only: trained on CelebAMask-HQ (non-commercial research only) from
-    NVIDIA's MiT encoder weights (NVIDIA Source Code License for SegFormer,
-    https://github.com/NVlabs/SegFormer/blob/master/LICENSE)
+  - SegFormer-B2 face-parsing — code MIT (https://github.com/yakhyo/face-parsing); weights for
+    research or evaluation use only: trained on CelebAMask-HQ (non-commercial research and
+    educational use only) from NVIDIA's MiT encoder weights (NVIDIA Source Code License for
+    SegFormer §3.3, https://github.com/NVlabs/SegFormer/blob/65fa8cfa9b52b6ee7e8897a98705abf8570f9e32/LICENSE)

@@ -140,7 +140,7 @@ jobs:
           \`GFPGAN-ANE.mlmodel\` is GFPGAN v1.4 rewritten by \`tools/models/rewrite_gfpgan_ane.py\` to
           run on the Apple Neural Engine. \`FaceParsing.mlpkgz\` is yakhyo/face-parsing's
           SegFormer-B2, converted to Core ML by \`tools/models/convert_face_parsing.py\`; its weights
-          are for non-commercial use only. \`RealESRGAN4x.mlmodel\` is unmodified. Sources and
+          are for research or evaluation use only. \`RealESRGAN4x.mlmodel\` is unmodified. Sources and
           licenses are in \`MODEL_LICENSES.md\`.
           EOF
           FILES=()

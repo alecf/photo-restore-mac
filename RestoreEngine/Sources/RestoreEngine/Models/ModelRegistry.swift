@@ -54,8 +54,8 @@ public enum ModelRegistry {
     public static let faceParsing = ModelSpec(
         name: "face-parsing",
         fileName: "FaceParsing.mlpkgz",
-        sha256: "a9efa879a2acfe7be9ca3a917cd0f0738a2bb5479e875da358e9857a96de331b",
-        sizeBytes: 55_006_108,
+        sha256: "eeeaa6737d4bdc3d772d7b2f6425b3c724a0d4a6e9a2c0aad73a57b796fa0597",
+        sizeBytes: 55_006_183,
         version: "2"
     )
 

@@ -12,7 +12,7 @@ releases are free, have no bandwidth cap, and allow files up to 2 GB.
 |---|---|---|
 | `RealESRGAN4x.mlmodel` | 66,857,221 | `download.py`, unchanged |
 | `GFPGAN-ANE.mlmodel` | 173,946,571 | `rewrite_gfpgan_ane.py` applied to `download.py`'s `GFPGAN.mlmodel` |
-| `FaceParsing.mlpkgz` | 55,006,108 | `convert_face_parsing.py` applied to `download.py`'s `segformer_b2.pt` |
+| `FaceParsing.mlpkgz` | 55,006,183 | `convert_face_parsing.py` applied to `download.py`'s `segformer_b2.pt` |
 
 `FaceParsing.mlpkgz` is `FaceParsing.mlpackage`, an ML Program, which is a directory, zipped so it
 downloads as one file. It isn't named `.zip` because Safari unzips those on download and deletes

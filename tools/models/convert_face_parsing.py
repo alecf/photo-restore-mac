@@ -2,17 +2,18 @@
 """Convert yakhyo/face-parsing's SegFormer-B2 face parser to FaceParsing.mlpkgz.
 
 The model takes a 512×512 RGB face crop and returns a 512×512 map of CelebAMask-HQ class ids
-(0 background, 1 skin, 2–13 brows, eyes, ears, nose, mouth and lips, 14+ neck, clothing, hair and
-hat), the same contract as the zllrunning BiSeNet it replaces. SegFormer-B2 is the variant
+(0 background, 1 skin, 2–13 brows, eyes, eyeglasses, ears, earrings, nose, mouth and lips, 14+
+neck, necklace, clothing, hair and hat), the same contract as the zllrunning BiSeNet it replaces.
+The app's face mask keeps FACE_CLASSES (below; earrings excluded). SegFormer-B2 is the variant
 that still finds the face in blurry, low-contrast scans, where both BiSeNets return nothing
-(see VALIDATION.md). ImageNet normalization and the
-argmax over the 19 class scores are inside the model, so the app passes raw pixels and reads ids.
+(see VALIDATION.md). ImageNet normalization and the argmax over the 19 class scores are inside
+the model, so the app passes raw pixels and reads ids.
 
-Upstream: https://github.com/yakhyo/face-parsing. Its code is MIT; its weights are for
-non-commercial use only (trained on CelebAMask-HQ, which is research-only, from NVIDIA's MiT
-encoder weights under the NVIDIA Source Code License for SegFormer). The model code is fetched at
-a pinned commit and the weights (segformer_b2.pt, from download.py) are SHA-256-pinned in
-manifest.json.
+Upstream: https://github.com/yakhyo/face-parsing. Its code is MIT; its weights are for research
+or evaluation use only (trained on CelebAMask-HQ, non-commercial research and educational use
+only, from NVIDIA's MiT encoder weights under the NVIDIA Source Code License for SegFormer
+§3.3). The model code is fetched at a pinned commit and the weights (segformer_b2.pt, from
+download.py) are SHA-256-pinned in manifest.json.
 
 Run (needs segformer_b2.pt in tools/models/cache, from download.py):
     uv run --python 3.12 --with-requirements tools/models/requirements.txt \
@@ -163,9 +164,10 @@ def convert(model: FaceParser) -> bytes:
     )
     meta.author = f"Yakhyokhuja Valikhujaev, {UPSTREAM} @ {COMMIT[:12]}"
     meta.license = (
-        "Code: MIT. Weights: non-commercial use only. Trained on CelebAMask-HQ (non-commercial "
-        "research only) from NVIDIA's MiT encoder weights (NVIDIA Source Code License for "
-        "SegFormer, https://github.com/NVlabs/SegFormer/blob/master/LICENSE)."
+        "Code: MIT. Weights: research or evaluation use only. Trained on CelebAMask-HQ "
+        "(non-commercial research and educational use only) from NVIDIA's MiT encoder weights "
+        "(NVIDIA Source Code License for SegFormer, section 3.3, https://github.com/NVlabs/"
+        "SegFormer/blob/65fa8cfa9b52b6ee7e8897a98705abf8570f9e32/LICENSE)."
     )
     # coremltools records the torch build, which carries a "+cpu" suffix on Linux. Record the
     # version alone so the bytes match on every platform.
