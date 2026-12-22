@@ -66,7 +66,7 @@ jobs:
           BIN_PATH=$(swift build --show-bin-path)
           xcrun llvm-cov export -format=lcov \
             -instr-profile "$BIN_PATH/codecov/default.profdata" \
-            "$BIN_PATH/RestoreEnginePackageTests.xctest/Contents/MacOS/RestoreEnginePackageTests" \
+            "$BIN_PATH/RestoreEngineTests.xctest/Contents/MacOS/RestoreEngineTests" \
             -ignore-filename-regex='\.build|/Tests/' > ../coverage/engine.lcov
           cd ..
           sed -i '' "s#${GITHUB_WORKSPACE}/##g" coverage/engine.lcov
