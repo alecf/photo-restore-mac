@@ -1,4 +1,5 @@
 import XCTest
+import CoreML
 import CryptoKit
 @testable import RestoreEngine
 
@@ -141,6 +142,44 @@ final class ModelStoreTests: XCTestCase {
         XCTAssertFalse(fm.fileExists(atPath: goneVersion.deletingLastPathComponent().path), "empty version folder")
         XCTAssertFalse(fm.fileExists(atPath: oldRaw.path))
         XCTAssertTrue(fm.fileExists(atPath: partial.path))
+    }
+
+    /// The path the face parser ships through: unzip a `.mlpkgz`, compile, load, run.
+    /// `AddOne.mlpkgz` zips `AddOne.mlpackage`, a one-op ML Program (`y = x + 1`) built with
+    /// coremltools' MIL builder.
+    func testCompilesPackageArchive() async throws {
+        let archive = try XCTUnwrap(Bundle.module.url(forResource: "AddOne", withExtension: "mlpkgz",
+                                                      subdirectory: "Fixtures"))
+        let compiled = try await ModelStore.compileModel(at: archive)
+        defer { try? FileManager.default.removeItem(at: compiled) }
+        let model = try MLModel(contentsOf: compiled)
+        let x = try MLMultiArray(shape: [1], dataType: .float32)
+        x[0] = 1
+        let out = try await model.prediction(from: MLDictionaryFeatureProvider(dictionary: ["x": x]))
+        XCTAssertEqual(out.featureValue(for: "y")?.multiArrayValue?[0].floatValue, 2)
+    }
+
+    /// A damaged archive must fail (not hang waiting on ditto) so setup can show the error.
+    func testCompileRejectsCorruptPackageArchive() async throws {
+        let archive = try makeTempRoot().appendingPathComponent("t.mlpkgz")
+        try Data("not a zip".utf8).write(to: archive)
+        do {
+            _ = try await ModelStore.compileModel(at: archive)
+            XCTFail("expected compiling a corrupt archive to throw")
+        } catch {}
+    }
+
+    /// The archive must hold `<name>.mlpackage`, matching its own file name: a valid model
+    /// under another name is rejected.
+    func testCompileRejectsArchiveWithWrongPackageName() async throws {
+        let fixture = try XCTUnwrap(Bundle.module.url(forResource: "AddOne", withExtension: "mlpkgz",
+                                                      subdirectory: "Fixtures"))
+        let archive = try makeTempRoot().appendingPathComponent("t.mlpkgz")
+        try FileManager.default.copyItem(at: fixture, to: archive)
+        do {
+            _ = try await ModelStore.compileModel(at: archive)
+            XCTFail("expected an archive without t.mlpackage to throw")
+        } catch {}
     }
 
     func testVerifyFailsAndDeletesOnMismatch() async throws {

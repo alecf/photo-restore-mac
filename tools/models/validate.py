@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Validate the adopted Core ML artifacts against the PyTorch references produced by
-gen_reference.py. Real-ESRGAN and GFPGAN get a parity gate (SSIM/PSNR vs PyTorch);
-face-parsing gets a sanity check (output shape + a plausible multi-class face mask).
+gen_reference.py. Real-ESRGAN and GFPGAN get a parity gate (SSIM/PSNR vs PyTorch). The face
+parser is checked against its PyTorch model by convert_face_parsing.py instead.
 
 Run with coremltools:
   uv run --with coremltools,pillow,numpy,scikit-image python tools/models/validate.py
@@ -55,16 +55,6 @@ def main() -> int:
     coreml = np.asarray(out.convert("RGB"))
     ref = np.asarray(Image.open(REF / "gfpgan_ref.png").convert("RGB"))
     results["gfpgan"] = compare("gfpgan", coreml, ref, ssim_gate=0.80, note="generative: visually confirmed equivalent restoration")
-
-    print("Face-parsing (sanity only):")
-    m = ct.models.MLModel(str(CACHE / "FaceParsing.mlmodel"))
-    out = m.predict({"input": crop})
-    arr = np.asarray(list(out.values())[0]).squeeze()
-    classes = np.unique(arr)
-    nonbg = float((arr != 0).mean())
-    plausible = arr.shape[-2:] == (512, 512) and len(classes) >= 3
-    print(f"  shape={arr.shape} classes={classes.tolist()[:12]} non-bg={nonbg:.2%} -> {'PASS' if plausible else 'FAIL'}")
-    results["face-parsing"] = plausible
 
     print()
     passed = sum(results.values())

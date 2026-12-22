@@ -1,5 +1,5 @@
 {
-  "_comment": "Pre-converted Core ML model artifacts adopted for v1 (U2). Sources are john-rocky/CoreML-Models (Google Drive). After download+validation, sha256 is recorded here and the files are re-hosted on the models-v2 GitHub release so the app never depends on Drive. drive_id is the Google Drive file id. GFPGAN ships as GFPGAN-ANE.mlmodel, derived from this file by rewrite_gfpgan_ane.py.",
+  "_comment": "Inputs to the model build, SHA-256-pinned (download.py --strict fails on a mismatch). Real-ESRGAN and GFPGAN are pre-converted Core ML files from john-rocky/CoreML-Models on Google Drive (drive_id is the Drive file id); GFPGAN ships as GFPGAN-ANE.mlmodel, derived from this file by rewrite_gfpgan_ane.py. Face parsing is PyTorch weights (url), converted to FaceParsing.mlpkgz by convert_face_parsing.py. The built files are hosted on the GitHub release ModelRegistry.baseURL names, so the app never depends on these sources.",
   "models": [
     {
       "name": "realesrgan-x4plus",
@@ -27,16 +27,14 @@
     },
     {
       "name": "face-parsing",
-      "drive_id": "1I_cu8x0k6d1AEV_VPLyMu3Pqg3hwmo7g",
-      "filename": "FaceParsing.mlmodel",
-      "expected_mb": 53.2,
-      "io": "Image(RGB) 512x512 -> MultiArray(1 x 512 x 512) class map",
-      "license": "MIT",
-      "upstream": "https://github.com/zllrunning/face-parsing.PyTorch",
-      "source": "https://github.com/john-rocky/CoreML-Face-Parsing",
-      "pytorch_ref_weight": null,
-      "note": "Different model from facexlib's internal parsenet; provides a 19-class face mask for feathered paste-back. No direct PyTorch reference in photo-restore, so validated by sanity (shape + plausible mask), not parity.",
-      "sha256": "e7ebd6cc3f53486becc0dbf3b74027bc045aa4158402936ea09c3625682be6bb"
+      "url": "https://github.com/yakhyo/face-parsing/releases/download/weights/segformer_b2.pt",
+      "filename": "segformer_b2.pt",
+      "expected_mb": 109.6,
+      "io": "PyTorch SegFormer-B2 weights; built model: Image(RGB) 512x512 -> MultiArray(1 x 512 x 512) class map",
+      "license": "Code MIT; weights research or evaluation use only (CelebAMask-HQ non-commercial research; NVIDIA Source Code License for SegFormer §3.3)",
+      "upstream": "https://github.com/yakhyo/face-parsing",
+      "note": "CelebAMask-HQ's 19 classes. Upstream's 'weights' release tag can be re-uploaded, so a changed file fails the SHA-256 check instead of silently changing the model. The model code is fetched by convert_face_parsing.py at its pinned COMMIT.",
+      "sha256": "bcfda1ef5dc17971ae0f73fd9ea062b740fae83ebee0b68cea2432eb8375315a"
     }
   ]
 }

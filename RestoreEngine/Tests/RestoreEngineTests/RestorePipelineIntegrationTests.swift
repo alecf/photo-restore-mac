@@ -27,12 +27,12 @@ final class RestorePipelineIntegrationTests: XCTestCase {
     func testFullConservativePipelineOnSample() async throws {
         guard let esrgan = cache("RealESRGAN4x.mlmodel"),
               let gfpgan = cache(ModelRegistry.gfpgan.fileName),
-              let parse = cache("FaceParsing.mlmodel") else {
-            throw XCTSkip("models not present in tools/models/cache — run tools/models/download.py")
+              let parse = cache(ModelRegistry.faceParsing.fileName) else {
+            throw XCTSkip("models not present in tools/models/cache — run tools/models/download.py, rewrite_gfpgan_ane.py and convert_face_parsing.py")
         }
         let upscaler = try CoreMLUpscaler(compiledModelURL: try await MLModel.compileModel(at: esrgan))
         let restorer = try CoreMLFaceRestorer(compiledModelURL: try await MLModel.compileModel(at: gfpgan))
-        let parser = try CoreMLFaceParser(compiledModelURL: try await MLModel.compileModel(at: parse))
+        let parser = try CoreMLFaceParser(compiledModelURL: try await ModelStore.compileModel(at: parse))
         let pipeline = RestorePipeline(upscaler: upscaler, restorer: restorer, parser: parser)
 
         let loaded = try ImageLoading.load(url: fixture("input_sample", "jpg"))

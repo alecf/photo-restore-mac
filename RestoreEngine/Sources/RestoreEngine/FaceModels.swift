@@ -31,7 +31,7 @@ public final class CoreMLFaceRestorer: @unchecked Sendable {
     }
 }
 
-/// BiSeNet face-parsing: a 512×512 RGB crop → a 512×512 class map (Int32 per pixel).
+/// SegFormer-B2 face parsing: a 512×512 RGB crop → a 512×512 class map (Int32 per pixel).
 public final class CoreMLFaceParser: @unchecked Sendable {
     private let model: MLModel
     private let inputName: String
@@ -39,7 +39,9 @@ public final class CoreMLFaceParser: @unchecked Sendable {
 
     public init(compiledModelURL: URL) throws {
         let config = MLModelConfiguration()
-        config.computeUnits = .all
+        // SegFormer's attention is slow on the Neural Engine (~1 s per face); on the GPU it takes
+        // ~45 ms. `.all` still sends some of it there and is slower and less steady.
+        config.computeUnits = .cpuAndGPU
         self.model = try MLModel(contentsOf: compiledModelURL, configuration: config)
         let desc = model.modelDescription
         self.inputName = desc.inputDescriptionsByName["input"]?.name

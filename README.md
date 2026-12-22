@@ -40,7 +40,7 @@ family.
 
 ## Build & run
 
-Requires Xcode 16+ and [XcodeGen](https://github.com/yonyz/XcodeGen) (`brew install xcodegen`).
+Requires macOS 27, Xcode 27+ and [XcodeGen](https://github.com/yonyz/XcodeGen) (`brew install xcodegen`).
 
 ```sh
 xcodegen generate
@@ -50,15 +50,20 @@ cd RestoreEngine && swift test   # run the engine test suite
 
 ### Models
 
-On first launch the app offers to download its ~294 MB of Core ML models from this repo's
-[`models-v2` release](https://github.com/alecf/photo-restore-mac/releases/tag/models-v2)
+On first launch the app offers to download its ~296 MB of Core ML models from this repo's
+[`models-v3` release](https://github.com/alecf/photo-restore-mac/releases/tag/models-v3)
 (`ModelRegistry.baseURL`; see `tools/models/HOSTING.md`). For offline use, **Install from Folder…**
-takes a folder containing `RealESRGAN4x.mlmodel`, `GFPGAN-ANE.mlmodel` and `FaceParsing.mlmodel`.
-Each file is SHA-256-verified, compiled to `.mlmodelc`, and cached in Application Support.
+takes a folder containing `RealESRGAN4x.mlmodel`, `GFPGAN-ANE.mlmodel` and
+`FaceParsing.mlpkgz`. Each file is SHA-256-verified, compiled to `.mlmodelc`, and cached in
+Application Support.
 
 `GFPGAN-ANE.mlmodel` is the upstream GFPGAN Core ML model rewritten by
 `tools/models/rewrite_gfpgan_ane.py` so it runs on the Neural Engine (~45 ms per face, about 20×
 faster than the GPU). The original build overflows 16-bit floats there and outputs a flat square.
+`FaceParsing.mlpkgz` is the SegFormer-B2 face parser from
+[yakhyo/face-parsing](https://github.com/yakhyo/face-parsing), converted by
+`tools/models/convert_face_parsing.py`. It still finds faces in blurry, low-contrast scans where
+the previous BiSeNet parser found none (see `tools/models/VALIDATION.md`).
 The `Models` GitHub Actions workflow builds and publishes these files; see `tools/models/HOSTING.md`.
 
 ## Distribution
@@ -70,5 +75,7 @@ prerequisites.
 ## License
 
 App code: **MIT** (see `LICENSE`). The restoration models carry their upstream licenses —
-Real-ESRGAN (BSD-3), GFPGAN (Apache-2), BiSeNet face-parsing (MIT). (CodeFormer, a non-commercial
-"balanced" face model, is a deferred future option.)
+Real-ESRGAN (BSD-3), GFPGAN (Apache-2), SegFormer face-parsing (code MIT; weights for research
+or evaluation use only, under CelebAMask-HQ's and NVIDIA's SegFormer terms; see
+`tools/models/MODEL_LICENSES.md`). (CodeFormer, a non-commercial "balanced" face model, is a
+deferred future option.)

@@ -99,8 +99,46 @@ public actor ModelStore {
     }
 
     private func compile(_ raw: URL, spec: ModelSpec) async throws -> URL {
-        do { return try await MLModel.compileModel(at: raw) }
+        do { return try await Self.compileModel(at: raw) }
         catch { throw ModelError.compileFailed(model: spec.name, underlying: "\(error)") }
+    }
+
+    /// An `.mlpackage` is a directory, so it's published as a zip of `<name>.mlpackage` named
+    /// `<name>.mlpkgz`. Not `.zip`: Safari unzips downloaded `.zip` files by default and deletes
+    /// the archive, which would leave a user installing from a folder without the pinned file.
+    public static let packageArchiveExtension = "mlpkgz"
+
+    /// Compile a model file to a temporary `.mlmodelc`, unpacking a `.mlpkgz` first.
+    public static func compileModel(at url: URL) async throws -> URL {
+        guard url.pathExtension == packageArchiveExtension else {
+            return try await MLModel.compileModel(at: url)
+        }
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try await unzip(url, into: dir)
+        let package = url.deletingPathExtension().appendingPathExtension("mlpackage").lastPathComponent
+        return try await MLModel.compileModel(at: dir.appendingPathComponent(package))
+    }
+
+    private struct UnzipError: Error, CustomStringConvertible {
+        let description: String
+    }
+
+    private static func unzip(_ archive: URL, into dir: URL) async throws {
+        let ditto = Process()
+        ditto.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+        ditto.arguments = ["-x", "-k", archive.path, dir.path]
+        let stderr = Pipe()
+        ditto.standardError = stderr
+        let status: Int32 = try await withCheckedThrowingContinuation { done in
+            ditto.terminationHandler = { done.resume(returning: $0.terminationStatus) }
+            do { try ditto.run() } catch { done.resume(throwing: error) }
+        }
+        guard status == 0 else {
+            let message = String(decoding: stderr.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+            throw UnzipError(description: "unzipping \(archive.lastPathComponent) failed: \(message)")
+        }
     }
 
     private func install(_ compiled: URL, to target: URL) throws {

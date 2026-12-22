@@ -3,7 +3,7 @@ import XCTest
 
 final class FaceMaskTests: XCTestCase {
 
-    /// CelebAMask-HQ / BiSeNet classes that should count as "face" for paste-back: skin +
+    /// CelebAMask-HQ classes that should count as "face" for paste-back: skin +
     /// facial features, but not background, neck, cloth, hair, or hat.
     private let expectedFaceClasses: Set<Int32> = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13]
 
