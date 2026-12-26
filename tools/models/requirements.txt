@@ -3,7 +3,7 @@
 coremltools==9.0
 numpy==2.5.5
 pillow==13.0.0
-gdown==6.5.2
+gdown==7.0.0
 # Serializes the model files (coremltools' dependency, unpinned there).
 protobuf==7.37.1
 # convert_face_parsing.py traces the PyTorch model. CPU-only wheels by URL: PyPI's Linux torch
